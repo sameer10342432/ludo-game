@@ -93,17 +93,18 @@ export default function GameScreen() {
       colors={[Colors.bg1, Colors.bg2, Colors.bg3]}
       style={styles.container}
     >
-      <View style={[styles.topBar, { paddingTop: insets.top + webTopInset + 8 }]}>
+      <View style={[styles.topBar, { paddingTop: insets.top + webTopInset + 6 }]}>
         <Pressable onPress={handleExit} style={styles.exitBtn}>
           <Text style={styles.exitText}>←</Text>
         </Pressable>
-        <View style={styles.turnIndicator}>
+        <View style={[styles.turnIndicator, currentPlayer && { borderColor: PLAYER_COLOR_VALUES[currentPlayer.color].main }]}>
           {currentPlayer && (
             <>
               <View style={[styles.turnDot, { backgroundColor: PLAYER_COLOR_VALUES[currentPlayer.color].main }]} />
               <Text style={styles.turnText}>
-                {currentPlayer.name}'s Turn
+                {currentPlayer.name}
               </Text>
+              <Text style={styles.turnSuffix}>'s Turn</Text>
             </>
           )}
         </View>
@@ -143,28 +144,30 @@ export default function GameScreen() {
         </View>
       )}
 
-      <View style={[styles.controlsBar, { paddingBottom: insets.bottom + webBottomInset + 12 }]}>
-        {gamePhase === 'rolling' && isUserTurn && (
-          <View style={styles.rollPrompt}>
-            <Text style={styles.rollText}>Tap the dice to roll</Text>
+      <View style={[styles.controlsBar, { paddingBottom: insets.bottom + webBottomInset + 8 }]}>
+        <View style={styles.diceRow}>
+          <Dice
+            value={diceValue}
+            onRoll={handleRollDice}
+            disabled={gamePhase !== 'rolling' || !isUserTurn}
+          />
+          <View style={styles.statusWrap}>
+            {gamePhase === 'rolling' && isUserTurn && (
+              <Text style={styles.rollText}>🎲 Tap to roll!</Text>
+            )}
+            {gamePhase === 'moving' && isUserTurn && movableTokenIds.length > 0 && (
+              <Text style={styles.rollText}>👆 Pick a piece</Text>
+            )}
+            {!isUserTurn && gamePhase !== 'finished' && (
+              <Text style={styles.rollText}>⏳ {currentPlayer?.name}...</Text>
+            )}
+            {diceValue !== null && (
+              <View style={styles.diceResultBadge}>
+                <Text style={styles.diceResultText}>Rolled: {diceValue}</Text>
+              </View>
+            )}
           </View>
-        )}
-        {gamePhase === 'moving' && isUserTurn && movableTokenIds.length > 0 && (
-          <View style={styles.rollPrompt}>
-            <Text style={styles.rollText}>Select a token to move</Text>
-          </View>
-        )}
-        {!isUserTurn && gamePhase !== 'finished' && (
-          <View style={styles.rollPrompt}>
-            <Text style={styles.rollText}>{currentPlayer?.name} is thinking...</Text>
-          </View>
-        )}
-
-        <Dice
-          value={diceValue}
-          onRoll={handleRollDice}
-          disabled={gamePhase !== 'rolling' || !isUserTurn}
-        />
+        </View>
       </View>
 
       {winner && (
@@ -258,8 +261,13 @@ const styles = StyleSheet.create({
   },
   turnText: {
     fontSize: 14,
-    fontFamily: 'Outfit_600SemiBold',
+    fontFamily: 'Outfit_700Bold',
     color: Colors.white,
+  },
+  turnSuffix: {
+    fontSize: 13,
+    fontFamily: 'Outfit_400Regular',
+    color: 'rgba(255,255,255,0.75)',
   },
   topPlayersRow: {
     flexDirection: 'row',
@@ -284,18 +292,31 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
-    paddingTop: 8,
+    paddingTop: 4,
   },
-  rollPrompt: {
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    borderRadius: 20,
-    backgroundColor: 'rgba(0,0,0,0.30)',
+  diceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  statusWrap: {
+    gap: 6,
+    alignItems: 'flex-start',
   },
   rollText: {
-    fontSize: 13,
-    fontFamily: 'Outfit_400Regular',
+    fontSize: 14,
+    fontFamily: 'Outfit_600SemiBold',
+    color: Colors.white,
+  },
+  diceResultBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+  },
+  diceResultText: {
+    fontSize: 12,
+    fontFamily: 'Outfit_500Medium',
     color: Colors.textSecondary,
   },
   errorText: {
