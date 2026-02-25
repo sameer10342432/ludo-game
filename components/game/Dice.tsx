@@ -43,10 +43,6 @@ function DieFace({
           <Stop offset="0%" stopColor={isSix ? '#3D2200' : active ? '#2D1B6B' : '#1A1A2E'} />
           <Stop offset="100%" stopColor={isSix ? '#1A0E00' : active ? '#130A40' : '#0D0D1C'} />
         </LinearGradient>
-        <LinearGradient id="topShine" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0%" stopColor="rgba(255,255,255,0.28)" />
-          <Stop offset="100%" stopColor="rgba(255,255,255,0)" />
-        </LinearGradient>
         <RadialGradient id="dotGlow" cx="50%" cy="35%" r="65%">
           <Stop offset="0%" stopColor={isSix ? '#FFE066' : '#FFFFFF'} />
           <Stop offset="100%" stopColor={isSix ? 'rgba(255,200,0,0.9)' : 'rgba(220,220,255,0.9)'} />
@@ -61,14 +57,8 @@ function DieFace({
         <Rect x={3} y={3} width={54} height={54} rx={9} fill="none"
           stroke="rgba(255,215,0,0.3)" strokeWidth={1.5} />
       )}
-      <Rect x={4} y={3} width={52} height={22} rx={9} fill="url(#topShine)" />
-      <Rect x={3} y={3} width={3} height={54} rx={2} fill="rgba(255,255,255,0.1)" />
       {dots.map((d, i) => (
         <Circle key={i} cx={d.cx} cy={d.cy} r={6.2} fill="url(#dotGlow)" />
-      ))}
-      {dots.map((d, i) => (
-        <Circle key={`g-${i}`} cx={d.cx - 1.5} cy={d.cy - 2} r={2.2}
-          fill={isSix ? 'rgba(255,255,200,0.7)' : 'rgba(255,255,255,0.55)'} />
       ))}
     </Svg>
   );
@@ -126,22 +116,13 @@ export function MiniDiceFace({
             <Stop offset="0%" stopColor={active ? '#FFFFFF' : '#2A2060'} />
             <Stop offset="100%" stopColor={active ? '#F0ECFF' : '#14102E'} />
           </LinearGradient>
-          <LinearGradient id={`ms-${value}-${active}`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0%" stopColor={active ? 'rgba(180,140,255,0.3)' : 'rgba(255,255,255,0.2)'} />
-            <Stop offset="100%" stopColor="rgba(255,255,255,0)" />
-          </LinearGradient>
         </Defs>
         <Rect x={1} y={1} width={58} height={58} rx={11} fill={`url(#mg-${value}-${active})`} />
-        <Rect x={2} y={2} width={56} height={21} rx={9} fill={`url(#ms-${value}-${active})`} />
         <Rect x={1} y={1} width={58} height={58} rx={11} fill="none"
           stroke={active ? 'rgba(180,140,255,0.8)' : 'rgba(255,255,255,0.18)'} strokeWidth={2.5} />
         {dots.map((d, i) => (
           <Circle key={i} cx={d.cx} cy={d.cy} r={6}
             fill={active ? '#3D0099' : '#FFFFFF'} />
-        ))}
-        {dots.map((d, i) => (
-          <Circle key={`g-${i}`} cx={d.cx - 1.2} cy={d.cy - 2} r={2}
-            fill={active ? 'rgba(200,150,255,0.5)' : 'rgba(255,255,255,0.45)'} />
         ))}
       </Svg>
       {active && (
