@@ -11,19 +11,66 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, {
-  FadeInUp,
-  ZoomIn,
-} from 'react-native-reanimated';
+import Animated, { FadeInUp, ZoomIn } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import Colors from '@/constants/colors';
 import { useGame } from '@/contexts/GameContext';
 import Board from '@/components/game/Board';
 import Dice from '@/components/game/Dice';
-import PlayerPanel from '@/components/game/PlayerPanel';
-import { PLAYER_COLOR_VALUES } from '@/constants/board';
+import { PLAYER_COLOR_VALUES, PlayerData } from '@/constants/board';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
+
+function PlayerCard({
+  player,
+  isActive,
+  align = 'left',
+}: {
+  player: PlayerData;
+  isActive: boolean;
+  align?: 'left' | 'right';
+}) {
+  const c = PLAYER_COLOR_VALUES[player.color];
+  const initial = player.name.charAt(0).toUpperCase();
+  const finishedCount = player.finishedTokens;
+  const activeCount = player.tokens.filter(t => t.state === 'active').length;
+
+  return (
+    <View style={[styles.playerCard, isActive && { borderColor: c.main, borderWidth: 2 }]}>
+      <View style={[styles.playerAvatar, { backgroundColor: c.main }]}>
+        <Text style={styles.playerInitial}>{initial}</Text>
+        {isActive && <View style={styles.activePulse} />}
+      </View>
+      <Text style={[styles.playerName, isActive && { color: '#FFF' }]} numberOfLines={1}>
+        {player.name}
+      </Text>
+      <View style={styles.tokenDots}>
+        {player.tokens.map((t, i) => (
+          <View
+            key={i}
+            style={[
+              styles.tokenDot,
+              {
+                backgroundColor:
+                  t.state === 'finished' ? Colors.gold
+                  : t.state === 'active' ? c.main
+                  : 'rgba(255,255,255,0.2)',
+              },
+            ]}
+          />
+        ))}
+      </View>
+      {finishedCount > 0 && (
+        <Text style={styles.crownBadge}>👑{finishedCount}</Text>
+      )}
+      {player.isAI && (
+        <View style={styles.aiChip}>
+          <Text style={styles.aiChipText}>AI</Text>
+        </View>
+      )}
+    </View>
+  );
+}
 
 export default function GameScreen() {
   const insets = useSafeAreaInsets();
@@ -33,7 +80,6 @@ export default function GameScreen() {
     diceValue,
     gamePhase,
     winner,
-    settings,
     movableTokenIds,
     handleRollDice,
     handleTokenPress,
@@ -46,33 +92,25 @@ export default function GameScreen() {
   const currentPlayer = players[currentPlayerIndex];
   const isUserTurn = currentPlayer && !currentPlayer.isAI;
 
+  const p1 = players[0];
+  const p2 = players[1];
+  const p3 = players.length > 2 ? players[2] : undefined;
+  const p4 = players.length > 3 ? players[3] : undefined;
+
   const handleExit = () => {
     if (Platform.OS === 'web') {
       resetGame();
       router.replace('/');
       return;
     }
-    Alert.alert(
-      'Leave Game',
-      'Are you sure you want to quit this match?',
-      [
-        { text: 'Stay', style: 'cancel' },
-        {
-          text: 'Leave',
-          style: 'destructive',
-          onPress: () => {
-            resetGame();
-            router.replace('/');
-          },
-        },
-      ]
-    );
+    Alert.alert('Leave Game', 'Quit this match?', [
+      { text: 'Stay', style: 'cancel' },
+      { text: 'Leave', style: 'destructive', onPress: () => { resetGame(); router.replace('/'); } },
+    ]);
   };
 
   const handlePlayAgain = () => {
-    if (Platform.OS !== 'web') {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    }
+    if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     resetGame();
     router.replace('/');
   };
@@ -89,37 +127,33 @@ export default function GameScreen() {
   }
 
   return (
-    <LinearGradient
-      colors={[Colors.bg1, Colors.bg2, Colors.bg3]}
-      style={styles.container}
-    >
-      <View style={[styles.topBar, { paddingTop: insets.top + webTopInset + 6 }]}>
+    <LinearGradient colors={[Colors.bg1, Colors.bg2, Colors.bg3]} style={styles.container}>
+      <View style={[styles.topBar, { paddingTop: insets.top + webTopInset + 4 }]}>
         <Pressable onPress={handleExit} style={styles.exitBtn}>
           <Text style={styles.exitText}>←</Text>
         </Pressable>
-        <View style={[styles.turnIndicator, currentPlayer && { borderColor: PLAYER_COLOR_VALUES[currentPlayer.color].main }]}>
-          {currentPlayer && (
-            <>
-              <View style={[styles.turnDot, { backgroundColor: PLAYER_COLOR_VALUES[currentPlayer.color].main }]} />
-              <Text style={styles.turnText}>
-                {currentPlayer.name}
-              </Text>
-              <Text style={styles.turnSuffix}>'s Turn</Text>
-            </>
-          )}
-        </View>
-        <View style={{ width: 40 }} />
+        <Text style={styles.gameTitle}>LUDO ROYALE</Text>
+        <View style={styles.exitBtn} />
       </View>
 
-      <View style={styles.topPlayersRow}>
-        {players.slice(0, 2).map((p, i) => (
-          <PlayerPanel
-            key={p.color}
-            player={p}
-            isActive={currentPlayerIndex === i}
-            compact={players.length > 2}
-          />
-        ))}
+      <View style={styles.topRow}>
+        {p2 ? (
+          <PlayerCard player={p2} isActive={currentPlayerIndex === 1} />
+        ) : <View style={styles.cardSpacer} />}
+
+        <View style={styles.topCenter}>
+          {currentPlayer && (
+            <View style={[styles.turnBadge, { backgroundColor: PLAYER_COLOR_VALUES[currentPlayer.color].main }]}>
+              <Text style={styles.turnBadgeText}>
+                {currentPlayer.name}'s Turn
+              </Text>
+            </View>
+          )}
+        </View>
+
+        {p3 ? (
+          <PlayerCard player={p3} isActive={currentPlayerIndex === 2} align="right" />
+        ) : <View style={styles.cardSpacer} />}
       </View>
 
       <View style={styles.boardContainer}>
@@ -131,53 +165,40 @@ export default function GameScreen() {
         />
       </View>
 
-      {players.length > 2 && (
-        <View style={styles.bottomPlayersRow}>
-          {players.slice(2).map((p, i) => (
-            <PlayerPanel
-              key={p.color}
-              player={p}
-              isActive={currentPlayerIndex === i + 2}
-              compact
-            />
-          ))}
-        </View>
-      )}
+      <View style={[styles.bottomRow, { paddingBottom: insets.bottom + webBottomInset + 6 }]}>
+        {p1 ? (
+          <PlayerCard player={p1} isActive={currentPlayerIndex === 0} />
+        ) : <View style={styles.cardSpacer} />}
 
-      <View style={[styles.controlsBar, { paddingBottom: insets.bottom + webBottomInset + 8 }]}>
-        <View style={styles.diceRow}>
+        <View style={styles.diceArea}>
+          <View style={styles.statusLine}>
+            {gamePhase === 'rolling' && isUserTurn && (
+              <Text style={styles.statusText}>Tap to roll!</Text>
+            )}
+            {gamePhase === 'moving' && isUserTurn && movableTokenIds.length > 0 && (
+              <Text style={styles.statusText}>Pick a piece</Text>
+            )}
+            {!isUserTurn && gamePhase !== 'finished' && (
+              <Text style={styles.statusText}>Thinking...</Text>
+            )}
+          </View>
           <Dice
             value={diceValue}
             onRoll={handleRollDice}
             disabled={gamePhase !== 'rolling' || !isUserTurn}
           />
-          <View style={styles.statusWrap}>
-            {gamePhase === 'rolling' && isUserTurn && (
-              <Text style={styles.rollText}>🎲 Tap to roll!</Text>
-            )}
-            {gamePhase === 'moving' && isUserTurn && movableTokenIds.length > 0 && (
-              <Text style={styles.rollText}>👆 Pick a piece</Text>
-            )}
-            {!isUserTurn && gamePhase !== 'finished' && (
-              <Text style={styles.rollText}>⏳ {currentPlayer?.name}...</Text>
-            )}
-            {diceValue !== null && (
-              <View style={styles.diceResultBadge}>
-                <Text style={styles.diceResultText}>Rolled: {diceValue}</Text>
-              </View>
-            )}
-          </View>
         </View>
+
+        {p4 ? (
+          <PlayerCard player={p4} isActive={currentPlayerIndex === 3} align="right" />
+        ) : <View style={styles.cardSpacer} />}
       </View>
 
       {winner && (
         <Animated.View entering={ZoomIn.duration(400)} style={styles.winnerOverlay}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => {}} />
           <Animated.View entering={FadeInUp.delay(200)} style={styles.winnerCard}>
-            <LinearGradient
-              colors={[Colors.bg2, Colors.bg1]}
-              style={styles.winnerGradient}
-            >
+            <LinearGradient colors={[Colors.bg2, Colors.bg1]} style={styles.winnerGradient}>
               <Text style={styles.winnerCrown}>👑</Text>
               <Text style={styles.winnerTitle}>Victory!</Text>
               <View style={styles.winnerInfo}>
@@ -186,28 +207,16 @@ export default function GameScreen() {
                   {players.find(p => p.color === winner)?.name || winner}
                 </Text>
               </View>
-              <Text style={styles.winnerSubtext}>wins the match</Text>
-
+              <Text style={styles.winnerSubtext}>wins the match!</Text>
               <View style={styles.winnerActions}>
-                <Pressable
-                  onPress={handlePlayAgain}
-                  style={({ pressed }) => [styles.winnerBtn, pressed && { opacity: 0.8 }]}
-                >
-                  <LinearGradient
-                    colors={[Colors.gold, Colors.goldDark]}
-                    style={styles.winnerBtnGradient}
-                  >
+                <Pressable onPress={handlePlayAgain}
+                  style={({ pressed }) => [styles.winnerBtn, pressed && { opacity: 0.85 }]}>
+                  <LinearGradient colors={[Colors.gold, Colors.goldDark]} style={styles.winnerBtnGrad}>
                     <Text style={styles.winnerBtnText}>↩  Play Again</Text>
                   </LinearGradient>
                 </Pressable>
-
-                <Pressable
-                  onPress={() => {
-                    resetGame();
-                    router.replace('/');
-                  }}
-                  style={({ pressed }) => [styles.homeBtn, pressed && { opacity: 0.8 }]}
-                >
+                <Pressable onPress={() => { resetGame(); router.replace('/'); }}
+                  style={({ pressed }) => [styles.homeBtn, pressed && { opacity: 0.8 }]}>
                   <Text style={styles.homeBtnText}>🏠  Home</Text>
                 </Pressable>
               </View>
@@ -219,212 +228,111 @@ export default function GameScreen() {
   );
 }
 
+const CARD_W = 78;
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
   topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingBottom: 8,
+    flexDirection: 'row', alignItems: 'center',
+    justifyContent: 'space-between', paddingHorizontal: 14, paddingBottom: 4,
   },
   exitBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 38, height: 38, borderRadius: 19,
     backgroundColor: 'rgba(255,255,255,0.15)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center', justifyContent: 'center',
   },
-  exitText: {
-    fontSize: 22,
-    color: '#FFFFFF',
-    fontFamily: 'Outfit_600SemiBold',
+  exitText: { fontSize: 20, color: '#FFF', fontFamily: 'Outfit_700Bold' },
+  gameTitle: {
+    fontSize: 17, fontFamily: 'Outfit_700Bold',
+    color: Colors.gold, letterSpacing: 1.5,
   },
-  turnIndicator: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: 'rgba(0,0,0,0.30)',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
+
+  topRow: {
+    flexDirection: 'row', alignItems: 'center',
+    justifyContent: 'space-between', paddingHorizontal: 6, marginBottom: 4,
   },
-  turnDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+  topCenter: { flex: 1, alignItems: 'center', paddingHorizontal: 4 },
+  turnBadge: {
+    paddingHorizontal: 14, paddingVertical: 5,
+    borderRadius: 16, alignItems: 'center',
   },
-  turnText: {
-    fontSize: 14,
-    fontFamily: 'Outfit_700Bold',
-    color: Colors.white,
+  turnBadgeText: { fontSize: 12, fontFamily: 'Outfit_700Bold', color: '#FFF' },
+
+  playerCard: {
+    width: CARD_W, alignItems: 'center', gap: 3,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    borderRadius: 14, padding: 8,
+    borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.15)',
   },
-  turnSuffix: {
-    fontSize: 13,
-    fontFamily: 'Outfit_400Regular',
-    color: 'rgba(255,255,255,0.75)',
+  playerAvatar: {
+    width: 44, height: 44, borderRadius: 12,
+    alignItems: 'center', justifyContent: 'center', position: 'relative',
   },
-  topPlayersRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    gap: 8,
-    marginBottom: 8,
+  playerInitial: { fontSize: 20, fontFamily: 'Outfit_700Bold', color: '#FFF' },
+  activePulse: {
+    position: 'absolute', top: -3, right: -3,
+    width: 11, height: 11, borderRadius: 6,
+    backgroundColor: '#4ADE80', borderWidth: 2, borderColor: '#FFF',
   },
-  boardContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 8,
+  playerName: {
+    fontSize: 11, fontFamily: 'Outfit_600SemiBold',
+    color: 'rgba(255,255,255,0.65)', textAlign: 'center',
+    maxWidth: CARD_W - 8,
   },
-  bottomPlayersRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    gap: 8,
-    marginTop: 8,
+  tokenDots: { flexDirection: 'row', gap: 3, marginTop: 1 },
+  tokenDot: { width: 8, height: 8, borderRadius: 4 },
+  crownBadge: { fontSize: 11, color: Colors.gold, fontFamily: 'Outfit_700Bold' },
+  aiChip: {
+    backgroundColor: 'rgba(255,215,0,0.15)',
+    paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4,
   },
-  controlsBar: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: 4,
+  aiChipText: { fontSize: 9, fontFamily: 'Outfit_700Bold', color: Colors.gold },
+  cardSpacer: { width: CARD_W },
+
+  boardContainer: { alignItems: 'center', justifyContent: 'center' },
+
+  bottomRow: {
+    flexDirection: 'row', alignItems: 'center',
+    justifyContent: 'space-between', paddingHorizontal: 6,
+    paddingTop: 6, flex: 1,
   },
-  diceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
+  diceArea: { flex: 1, alignItems: 'center', gap: 4 },
+  statusLine: { minHeight: 18 },
+  statusText: {
+    fontSize: 12, fontFamily: 'Outfit_600SemiBold',
+    color: 'rgba(255,255,255,0.8)', textAlign: 'center',
   },
-  statusWrap: {
-    gap: 6,
-    alignItems: 'flex-start',
-  },
-  rollText: {
-    fontSize: 14,
-    fontFamily: 'Outfit_600SemiBold',
-    color: Colors.white,
-  },
-  diceResultBadge: {
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-  },
-  diceResultText: {
-    fontSize: 12,
-    fontFamily: 'Outfit_500Medium',
-    color: Colors.textSecondary,
-  },
+
   errorText: {
-    fontSize: 16,
-    fontFamily: 'Outfit_500Medium',
-    color: Colors.textSecondary,
-    textAlign: 'center',
-    marginTop: 100,
+    fontSize: 16, fontFamily: 'Outfit_500Medium',
+    color: Colors.textSecondary, textAlign: 'center', marginTop: 100,
   },
   errorBtn: {
-    marginTop: 16,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    borderRadius: 12,
-    alignSelf: 'center',
+    marginTop: 16, paddingHorizontal: 24, paddingVertical: 12,
+    backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 12, alignSelf: 'center',
   },
-  errorBtnText: {
-    fontSize: 14,
-    fontFamily: 'Outfit_500Medium',
-    color: Colors.gold,
-  },
+  errorBtnText: { fontSize: 14, fontFamily: 'Outfit_500Medium', color: Colors.gold },
+
   winnerOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.75)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 100,
+    backgroundColor: 'rgba(0,0,0,0.8)',
+    alignItems: 'center', justifyContent: 'center', zIndex: 100,
   },
   winnerCard: {
-    borderRadius: 24,
-    overflow: 'hidden',
-    width: '80%',
-    maxWidth: 320,
-    borderWidth: 1,
-    borderColor: `${Colors.gold}40`,
+    borderRadius: 24, overflow: 'hidden', width: '80%', maxWidth: 310,
+    borderWidth: 1, borderColor: `${Colors.gold}40`,
   },
-  winnerGradient: {
-    alignItems: 'center',
-    paddingVertical: 40,
-    paddingHorizontal: 24,
-    gap: 8,
-  },
-  winnerCrown: {
-    fontSize: 52,
-    marginBottom: 4,
-  },
-  winnerTitle: {
-    fontSize: 32,
-    fontFamily: 'Outfit_700Bold',
-    color: Colors.gold,
-    marginTop: 8,
-  },
-  winnerInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 4,
-  },
-  winnerDot: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.3)',
-  },
-  winnerName: {
-    fontSize: 18,
-    fontFamily: 'Outfit_600SemiBold',
-    color: Colors.white,
-  },
-  winnerSubtext: {
-    fontSize: 14,
-    fontFamily: 'Outfit_400Regular',
-    color: Colors.textSecondary,
-  },
-  winnerActions: {
-    marginTop: 24,
-    gap: 12,
-    width: '100%',
-    alignItems: 'center',
-  },
-  winnerBtn: {
-    borderRadius: 14,
-    overflow: 'hidden',
-    width: '100%',
-  },
-  winnerBtnGradient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-  },
-  winnerBtnText: {
-    fontSize: 16,
-    fontFamily: 'Outfit_700Bold',
-    color: Colors.bg1,
-  },
-  homeBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 10,
-  },
-  homeBtnText: {
-    fontSize: 14,
-    fontFamily: 'Outfit_500Medium',
-    color: Colors.textSecondary,
-  },
+  winnerGradient: { alignItems: 'center', paddingVertical: 36, paddingHorizontal: 24, gap: 8 },
+  winnerCrown: { fontSize: 52 },
+  winnerTitle: { fontSize: 32, fontFamily: 'Outfit_700Bold', color: Colors.gold },
+  winnerInfo: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  winnerDot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)' },
+  winnerName: { fontSize: 18, fontFamily: 'Outfit_600SemiBold', color: Colors.white },
+  winnerSubtext: { fontSize: 14, fontFamily: 'Outfit_400Regular', color: Colors.textSecondary },
+  winnerActions: { marginTop: 20, gap: 12, width: '100%', alignItems: 'center' },
+  winnerBtn: { borderRadius: 14, overflow: 'hidden', width: '100%' },
+  winnerBtnGrad: { alignItems: 'center', justifyContent: 'center', paddingVertical: 14 },
+  winnerBtnText: { fontSize: 16, fontFamily: 'Outfit_700Bold', color: Colors.bg1 },
+  homeBtn: { paddingVertical: 8 },
+  homeBtnText: { fontSize: 14, fontFamily: 'Outfit_500Medium', color: Colors.textSecondary },
 });

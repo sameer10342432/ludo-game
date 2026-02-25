@@ -6,14 +6,65 @@ import {
   Pressable,
   Platform,
   ScrollView,
+  Dimensions,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
+import Svg, { Path, Circle, G, Defs, RadialGradient, Stop } from 'react-native-svg';
 import Colors from '@/constants/colors';
 import { useGame } from '@/contexts/GameContext';
-import { GameMode, AIDifficulty, GameSettings } from '@/constants/board';
+import { AIDifficulty, GameSettings, PlayerColor } from '@/constants/board';
+
+const { width: SCREEN_W } = Dimensions.get('window');
+
+function PawnSvg({ color, size = 44, selected = false }: { color: string; dark?: string; size?: number; selected?: boolean }) {
+  const s = size;
+  const cx = s / 2, cy = s / 2;
+  const r = s * 0.5 * 0.82;
+
+  const headR = r * 0.38;
+  const headCY = cy - r * 0.68;
+  const topW = r * 0.2;
+  const botW = r * 0.72;
+  const neckTopY = cy - r * 0.3;
+  const neckBotY = cy - r * 0.05;
+  const bodyBotY = cy + r * 0.88;
+
+  const bodyPath = [
+    `M ${cx - botW} ${bodyBotY}`,
+    `Q ${cx - botW * 0.85} ${cy + r * 0.25} ${cx - topW} ${neckBotY}`,
+    `L ${cx - topW} ${neckTopY}`,
+    `L ${cx + topW} ${neckTopY}`,
+    `L ${cx + topW} ${neckBotY}`,
+    `Q ${cx + botW * 0.85} ${cy + r * 0.25} ${cx + botW} ${bodyBotY}`,
+    'Z',
+  ].join(' ');
+
+  return (
+    <Svg width={s} height={s} viewBox={`0 0 ${s} ${s}`}>
+      {selected && <Circle cx={cx} cy={cy} r={s * 0.47} fill="rgba(255,255,255,0.2)" />}
+      <Path d={bodyPath} fill={color} stroke="rgba(0,0,0,0.25)" strokeWidth={1.5} strokeLinejoin="round" />
+      <Circle cx={cx} cy={headCY} r={headR} fill={color} stroke="rgba(0,0,0,0.25)" strokeWidth={1.5} />
+      <Circle cx={cx - headR * 0.28} cy={headCY - headR * 0.3} r={headR * 0.32} fill="rgba(255,255,255,0.5)" />
+      <Circle cx={cx - botW * 0.4} cy={cy + r * 0.42} r={r * 0.18} fill="rgba(255,255,255,0.22)" />
+    </Svg>
+  );
+}
+
+const GAME_MODES = [
+  { key: 'classic', label: 'CLASSIC', icon: '🛡️', color: ['#F5A623', '#E8860A'] as [string, string] },
+  { key: 'quick',   label: 'QUICK',   icon: '⏳', color: ['#7B9EE0', '#5578C4'] as [string, string] },
+  { key: 'challenge', label: 'CHALLENGE', icon: '⚡', color: ['#7B9EE0', '#5578C4'] as [string, string] },
+];
+
+const COLORS: { key: PlayerColor; hex: string; dark: string }[] = [
+  { key: 'red',    hex: '#E84C3D', dark: '#C0392B' },
+  { key: 'green',  hex: '#27AE60', dark: '#1E8449' },
+  { key: 'blue',   hex: '#2980B9', dark: '#1F6694' },
+  { key: 'yellow', hex: '#F1C40F', dark: '#D4AC0D' },
+];
 
 export default function SetupScreen() {
   const insets = useSafeAreaInsets();
@@ -21,17 +72,18 @@ export default function SetupScreen() {
   const { startGame } = useGame();
 
   const isAI = mode === 'ai';
-  const [playerCount, setPlayerCount] = useState(isAI ? 2 : 2);
+  const [gameMode, setGameMode] = useState('classic');
+  const [playerCount, setPlayerCount] = useState(2);
+  const [myColor, setMyColor] = useState<PlayerColor>('red');
   const [difficulty, setDifficulty] = useState<AIDifficulty>('medium');
   const [safeZones, setSafeZones] = useState(true);
   const [killBonus, setKillBonus] = useState(true);
 
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
+  const webBottomInset = Platform.OS === 'web' ? 34 : 0;
 
   const handleStart = () => {
-    if (Platform.OS !== 'web') {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    }
+    if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     const settings: GameSettings = {
       mode: isAI ? 'ai' : 'local',
       playerCount,
@@ -44,58 +96,120 @@ export default function SetupScreen() {
   };
 
   return (
-    <LinearGradient
-      colors={[Colors.bg1, Colors.bg2, Colors.bg3]}
-      style={styles.container}
-    >
-      <View style={[styles.header, { paddingTop: insets.top + webTopInset + 12 }]}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backText}>←</Text>
+    <LinearGradient colors={[Colors.bg1, Colors.bg2, Colors.bg3]} style={styles.container}>
+      <View style={[styles.header, { paddingTop: insets.top + webTopInset + 10 }]}>
+        <Pressable onPress={() => router.back()} style={styles.headerBtn}>
+          <Text style={styles.headerBtnText}>←</Text>
         </Pressable>
-        <Text style={styles.headerTitle}>
-          {isAI ? 'Play vs AI' : 'Local Multiplayer'}
-        </Text>
-        <View style={{ width: 40 }} />
+        <View style={styles.headerCenter}>
+          <Text style={styles.headerTitle}>
+            {isAI ? 'PLAY WITH COMPUTER' : 'LOCAL MULTIPLAYER'}
+          </Text>
+        </View>
+        <View style={styles.headerBtn}>
+          <Text style={styles.headerBtnText}>ℹ</Text>
+        </View>
       </View>
 
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Players</Text>
-          <View style={styles.optionRow}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + webBottomInset + 100 }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.modeTabs}>
+          {GAME_MODES.map(m => {
+            const isSelected = gameMode === m.key;
+            return (
+              <Pressable
+                key={m.key}
+                onPress={() => { setGameMode(m.key); if (Platform.OS !== 'web') Haptics.selectionAsync(); }}
+                style={({ pressed }) => [styles.modeTab, pressed && { opacity: 0.85 }]}
+              >
+                <LinearGradient
+                  colors={isSelected ? m.color : ['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.06)']}
+                  style={[styles.modeTabGrad, isSelected && styles.modeTabSelected]}
+                >
+                  <Text style={styles.modeIcon}>{m.icon}</Text>
+                  <Text style={[styles.modeLabel, isSelected && styles.modeLabelSelected]}>
+                    {m.label}
+                  </Text>
+                  {isSelected && <View style={styles.modeArrow} />}
+                </LinearGradient>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={styles.sectionCard}>
+          <View style={styles.sectionDivider}>
+            <View style={styles.divLine} />
+            <Text style={styles.sectionLabel}>NO. OF PLAYERS</Text>
+            <View style={styles.divLine} />
+          </View>
+          <View style={styles.playerCountRow}>
             {[2, 3, 4].map(count => (
               <Pressable
                 key={count}
-                onPress={() => {
-                  setPlayerCount(count);
-                  if (Platform.OS !== 'web') Haptics.selectionAsync();
-                }}
-                style={[styles.optionBtn, playerCount === count && styles.optionBtnActive]}
+                onPress={() => { setPlayerCount(count); if (Platform.OS !== 'web') Haptics.selectionAsync(); }}
+                style={[styles.countBtn, playerCount === count && styles.countBtnActive]}
               >
-                <Text style={[styles.optionText, playerCount === count && styles.optionTextActive]}>
-                  {count}
+                <PawnSvg
+                  color={playerCount === count ? '#1a1a3e' : 'rgba(255,255,255,0.7)'}
+                  dark="#000"
+                  size={32}
+                  selected={false}
+                />
+                <Text style={[styles.countLabel, playerCount === count && styles.countLabelActive]}>
+                  {count}P
                 </Text>
               </Pressable>
             ))}
           </View>
         </View>
 
+        <View style={styles.sectionCard}>
+          <View style={styles.sectionDivider}>
+            <View style={styles.divLine} />
+            <Text style={styles.sectionLabel}>CHOOSE YOUR COLOR</Text>
+            <View style={styles.divLine} />
+          </View>
+          <View style={styles.colorRow}>
+            {COLORS.slice(0, Math.max(playerCount, 2)).map(col => {
+              const isSelected = myColor === col.key;
+              return (
+                <Pressable
+                  key={col.key}
+                  onPress={() => { setMyColor(col.key); if (Platform.OS !== 'web') Haptics.selectionAsync(); }}
+                  style={[styles.colorBtn, isSelected && { backgroundColor: 'rgba(255,255,255,0.2)', borderColor: '#FFF' }]}
+                >
+                  <PawnSvg color={col.hex} dark={col.dark} size={48} selected={isSelected} />
+                  {isSelected && (
+                    <View style={styles.colorCheck}>
+                      <Text style={styles.colorCheckText}>✓</Text>
+                    </View>
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
         {isAI && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Difficulty</Text>
-            <View style={styles.optionRow}>
+          <View style={styles.sectionCard}>
+            <View style={styles.sectionDivider}>
+              <View style={styles.divLine} />
+              <Text style={styles.sectionLabel}>DIFFICULTY</Text>
+              <View style={styles.divLine} />
+            </View>
+            <View style={styles.diffRow}>
               {(['easy', 'medium', 'hard'] as AIDifficulty[]).map(d => (
                 <Pressable
                   key={d}
-                  onPress={() => {
-                    setDifficulty(d);
-                    if (Platform.OS !== 'web') Haptics.selectionAsync();
-                  }}
-                  style={[styles.difficultyBtn, difficulty === d && styles.difficultyBtnActive]}
+                  onPress={() => { setDifficulty(d); if (Platform.OS !== 'web') Haptics.selectionAsync(); }}
+                  style={[styles.diffBtn, difficulty === d && styles.diffBtnActive]}
                 >
-                  <Text style={styles.difficultyEmoji}>
-                    {d === 'easy' ? '😊' : d === 'medium' ? '😐' : '😈'}
-                  </Text>
-                  <Text style={[styles.difficultyText, difficulty === d && styles.difficultyTextActive]}>
+                  <Text style={styles.diffEmoji}>{d === 'easy' ? '😊' : d === 'medium' ? '😐' : '😈'}</Text>
+                  <Text style={[styles.diffText, difficulty === d && styles.diffTextActive]}>
                     {d.charAt(0).toUpperCase() + d.slice(1)}
                   </Text>
                 </Pressable>
@@ -104,80 +218,52 @@ export default function SetupScreen() {
           </View>
         )}
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Rules</Text>
-
-          <Pressable
-            onPress={() => {
-              setSafeZones(!safeZones);
-              if (Platform.OS !== 'web') Haptics.selectionAsync();
-            }}
-            style={styles.toggleRow}
-          >
-            <View style={styles.toggleInfo}>
-              <Text style={styles.toggleEmoji}>🛡️</Text>
-              <View>
-                <Text style={styles.toggleTitle}>Safe Zones</Text>
-                <Text style={styles.toggleDesc}>Tokens can't be killed on safe spots</Text>
-              </View>
-            </View>
-            <View style={[styles.toggle, safeZones && styles.toggleActive]}>
-              <View style={[styles.toggleKnob, safeZones && styles.toggleKnobActive]} />
-            </View>
-          </Pressable>
-
-          <Pressable
-            onPress={() => {
-              setKillBonus(!killBonus);
-              if (Platform.OS !== 'web') Haptics.selectionAsync();
-            }}
-            style={styles.toggleRow}
-          >
-            <View style={styles.toggleInfo}>
-              <Text style={styles.toggleEmoji}>⚔️</Text>
-              <View>
-                <Text style={styles.toggleTitle}>Kill Bonus</Text>
-                <Text style={styles.toggleDesc}>Extra turn when you capture a token</Text>
-              </View>
-            </View>
-            <View style={[styles.toggle, killBonus && styles.toggleActive]}>
-              <View style={[styles.toggleKnob, killBonus && styles.toggleKnobActive]} />
-            </View>
-          </Pressable>
-        </View>
-
-        <View style={styles.playerPreview}>
-          <Text style={styles.previewLabel}>Playing as</Text>
-          <View style={styles.previewColors}>
-            {['red', 'green', 'yellow', 'blue'].slice(0, playerCount).map((c, i) => (
-              <View key={c} style={styles.previewItem}>
-                <View style={[styles.previewDot, {
-                  backgroundColor: c === 'red' ? Colors.player.red
-                    : c === 'green' ? Colors.player.green
-                    : c === 'yellow' ? Colors.player.yellow
-                    : Colors.player.blue,
-                }]} />
-                <Text style={styles.previewText}>
-                  {isAI ? (i === 0 ? 'You' : `Bot ${i}`) : `P${i + 1}`}
-                </Text>
-              </View>
-            ))}
+        <View style={styles.sectionCard}>
+          <View style={styles.sectionDivider}>
+            <View style={styles.divLine} />
+            <Text style={styles.sectionLabel}>RULES</Text>
+            <View style={styles.divLine} />
           </View>
+          <Pressable
+            onPress={() => { setSafeZones(!safeZones); if (Platform.OS !== 'web') Haptics.selectionAsync(); }}
+            style={styles.ruleRow}
+          >
+            <Text style={styles.ruleEmoji}>🛡️</Text>
+            <View style={styles.ruleInfo}>
+              <Text style={styles.ruleTitle}>Safe Zones</Text>
+              <Text style={styles.ruleDesc}>Tokens can't be killed on safe spots</Text>
+            </View>
+            <View style={[styles.toggle, safeZones && styles.toggleOn]}>
+              <View style={[styles.toggleKnob, safeZones && styles.toggleKnobOn]} />
+            </View>
+          </Pressable>
+          <Pressable
+            onPress={() => { setKillBonus(!killBonus); if (Platform.OS !== 'web') Haptics.selectionAsync(); }}
+            style={styles.ruleRow}
+          >
+            <Text style={styles.ruleEmoji}>⚔️</Text>
+            <View style={styles.ruleInfo}>
+              <Text style={styles.ruleTitle}>Kill Bonus</Text>
+              <Text style={styles.ruleDesc}>Extra turn when you capture a token</Text>
+            </View>
+            <View style={[styles.toggle, killBonus && styles.toggleOn]}>
+              <View style={[styles.toggleKnob, killBonus && styles.toggleKnobOn]} />
+            </View>
+          </Pressable>
         </View>
       </ScrollView>
 
-      <View style={[styles.bottomBar, { paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 16) }]}>
+      <View style={[styles.bottomBar, { paddingBottom: insets.bottom + webBottomInset + 10 }]}>
         <Pressable
           onPress={handleStart}
-          style={({ pressed }) => [styles.startBtn, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]}
+          style={({ pressed }) => [styles.playBtn, pressed && { opacity: 0.88, transform: [{ scale: 0.97 }] }]}
         >
           <LinearGradient
-            colors={[Colors.gold, Colors.goldDark]}
-            style={styles.startGradient}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
+            colors={['#F5A623', '#E07B10']}
+            style={styles.playBtnGrad}
+            start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
           >
-            <Text style={styles.startText}>🎲  Start Game</Text>
+            <Text style={styles.playBtnText}>PLAY</Text>
           </LinearGradient>
         </Pressable>
       </View>
@@ -186,198 +272,114 @@ export default function SetupScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingBottom: 12,
+    flexDirection: 'row', alignItems: 'center',
+    justifyContent: 'space-between', paddingHorizontal: 14, paddingBottom: 14,
   },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  headerBtn: {
+    width: 38, height: 38, borderRadius: 19,
     backgroundColor: 'rgba(255,255,255,0.15)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center', justifyContent: 'center',
   },
-  backText: { fontSize: 22, color: '#FFF', fontFamily: 'Outfit_600SemiBold' },
-  difficultyEmoji: { fontSize: 22 },
-  toggleEmoji: { fontSize: 20 },
+  headerBtnText: { fontSize: 18, color: '#FFF', fontFamily: 'Outfit_600SemiBold' },
+  headerCenter: { flex: 1, alignItems: 'center' },
   headerTitle: {
-    fontSize: 18,
-    fontFamily: 'Outfit_600SemiBold',
-    color: Colors.white,
+    fontSize: 15, fontFamily: 'Outfit_700Bold',
+    color: '#FFF', textAlign: 'center', letterSpacing: 0.5,
   },
-  scroll: {
-    flex: 1,
+
+  scroll: { flex: 1 },
+  scrollContent: { paddingHorizontal: 16, gap: 14, paddingTop: 4 },
+
+  modeTabs: { flexDirection: 'row', gap: 8 },
+  modeTab: { flex: 1, borderRadius: 16, overflow: 'hidden' },
+  modeTabGrad: {
+    alignItems: 'center', paddingVertical: 14, paddingHorizontal: 4,
+    gap: 6, borderRadius: 16,
   },
-  scrollContent: {
-    paddingHorizontal: 24,
-    paddingTop: 12,
-    gap: 28,
+  modeTabSelected: { elevation: 6, shadowColor: '#F5A623', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.5, shadowRadius: 8 },
+  modeIcon: { fontSize: 24 },
+  modeLabel: { fontSize: 11, fontFamily: 'Outfit_700Bold', color: 'rgba(255,255,255,0.6)', letterSpacing: 0.5 },
+  modeLabelSelected: { color: '#FFF' },
+  modeArrow: {
+    width: 0, height: 0,
+    borderLeftWidth: 8, borderRightWidth: 8, borderTopWidth: 8,
+    borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: 'rgba(255,255,255,0.4)',
   },
-  section: {
-    gap: 12,
+
+  sectionCard: {
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderRadius: 18, padding: 16, gap: 16,
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)',
   },
-  sectionTitle: {
-    fontSize: 14,
-    fontFamily: 'Outfit_600SemiBold',
-    color: Colors.textSecondary,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+  sectionDivider: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  divLine: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.2)' },
+  sectionLabel: {
+    fontSize: 11, fontFamily: 'Outfit_700Bold',
+    color: 'rgba(255,255,255,0.7)', letterSpacing: 1.2,
   },
-  optionRow: {
-    flexDirection: 'row',
-    gap: 10,
+
+  playerCountRow: { flexDirection: 'row', gap: 10, justifyContent: 'center' },
+  countBtn: {
+    width: 72, alignItems: 'center', gap: 6,
+    paddingVertical: 12, borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.12)',
   },
-  optionBtn: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.10)',
-    alignItems: 'center',
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-  },
-  optionBtnActive: {
-    borderColor: Colors.gold,
-    backgroundColor: 'rgba(255,215,0,0.15)',
-  },
-  optionText: {
-    fontSize: 20,
-    fontFamily: 'Outfit_700Bold',
-    color: Colors.textMuted,
-  },
-  optionTextActive: {
-    color: Colors.gold,
-  },
-  difficultyBtn: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.10)',
-    alignItems: 'center',
-    gap: 6,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-  },
-  difficultyBtnActive: {
-    borderColor: Colors.gold,
-    backgroundColor: 'rgba(255,215,0,0.15)',
-  },
-  difficultyText: {
-    fontSize: 13,
-    fontFamily: 'Outfit_500Medium',
-    color: Colors.textMuted,
-  },
-  difficultyTextActive: {
-    color: Colors.gold,
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: 'rgba(255,255,255,0.10)',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderRadius: 14,
-  },
-  toggleInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    flex: 1,
-  },
-  toggleTitle: {
-    fontSize: 15,
-    fontFamily: 'Outfit_500Medium',
-    color: Colors.white,
-  },
-  toggleDesc: {
-    fontSize: 12,
-    fontFamily: 'Outfit_400Regular',
-    color: Colors.textMuted,
-    marginTop: 1,
-  },
-  toggle: {
-    width: 48,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.20)',
-    justifyContent: 'center',
-    paddingHorizontal: 3,
-  },
-  toggleActive: {
+  countBtnActive: {
     backgroundColor: Colors.gold,
+    borderColor: Colors.gold,
   },
-  toggleKnob: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: 'rgba(255,255,255,0.5)',
+  countLabel: {
+    fontSize: 14, fontFamily: 'Outfit_700Bold',
+    color: 'rgba(255,255,255,0.7)',
   },
-  toggleKnobActive: {
-    alignSelf: 'flex-end',
-    backgroundColor: '#1B0048',
+  countLabelActive: { color: '#1a1a3e' },
+
+  colorRow: { flexDirection: 'row', justifyContent: 'center', gap: 16 },
+  colorBtn: {
+    width: 64, height: 64, alignItems: 'center', justifyContent: 'center',
+    borderRadius: 14, borderWidth: 2, borderColor: 'transparent',
+    backgroundColor: 'rgba(255,255,255,0.06)', position: 'relative',
   },
-  playerPreview: {
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 16,
-    backgroundColor: 'rgba(255,255,255,0.10)',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
+  colorCheck: {
+    position: 'absolute', top: -5, left: -5,
+    width: 20, height: 20, borderRadius: 10,
+    backgroundColor: '#27AE60', alignItems: 'center', justifyContent: 'center',
+    borderWidth: 2, borderColor: '#FFF',
   },
-  previewLabel: {
-    fontSize: 12,
-    fontFamily: 'Outfit_500Medium',
-    color: Colors.textMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+  colorCheckText: { fontSize: 11, color: '#FFF', fontFamily: 'Outfit_700Bold' },
+
+  diffRow: { flexDirection: 'row', gap: 10 },
+  diffBtn: {
+    flex: 1, alignItems: 'center', gap: 6, paddingVertical: 12, borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1.5, borderColor: 'transparent',
   },
-  previewColors: {
-    flexDirection: 'row',
-    gap: 20,
+  diffBtnActive: { borderColor: Colors.gold, backgroundColor: 'rgba(255,215,0,0.15)' },
+  diffEmoji: { fontSize: 22 },
+  diffText: { fontSize: 12, fontFamily: 'Outfit_500Medium', color: 'rgba(255,255,255,0.6)' },
+  diffTextActive: { color: Colors.gold },
+
+  ruleRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 12,
+    backgroundColor: 'rgba(255,255,255,0.06)', paddingHorizontal: 14,
+    paddingVertical: 12, borderRadius: 12,
   },
-  previewItem: {
-    alignItems: 'center',
-    gap: 6,
+  ruleEmoji: { fontSize: 20 },
+  ruleInfo: { flex: 1 },
+  ruleTitle: { fontSize: 14, fontFamily: 'Outfit_600SemiBold', color: '#FFF' },
+  ruleDesc: { fontSize: 11, fontFamily: 'Outfit_400Regular', color: 'rgba(255,255,255,0.55)', marginTop: 1 },
+  toggle: {
+    width: 46, height: 26, borderRadius: 13,
+    backgroundColor: 'rgba(255,255,255,0.2)', justifyContent: 'center', paddingHorizontal: 3,
   },
-  previewDot: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.2)',
-  },
-  previewText: {
-    fontSize: 11,
-    fontFamily: 'Outfit_400Regular',
-    color: Colors.textSecondary,
-  },
-  bottomBar: {
-    paddingHorizontal: 24,
-    paddingTop: 12,
-  },
-  startBtn: {
-    borderRadius: 16,
-    overflow: 'hidden',
-  },
-  startGradient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    paddingVertical: 16,
-  },
-  startText: {
-    fontSize: 18,
-    fontFamily: 'Outfit_700Bold',
-    color: Colors.bg1,
-  },
+  toggleOn: { backgroundColor: '#27AE60' },
+  toggleKnob: { width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.6)' },
+  toggleKnobOn: { alignSelf: 'flex-end', backgroundColor: '#FFF' },
+
+  bottomBar: { paddingHorizontal: 20, paddingTop: 10 },
+  playBtn: { borderRadius: 16, overflow: 'hidden', elevation: 8 },
+  playBtnGrad: { alignItems: 'center', justifyContent: 'center', paddingVertical: 17 },
+  playBtnText: { fontSize: 20, fontFamily: 'Outfit_700Bold', color: '#FFF', letterSpacing: 2 },
 });
