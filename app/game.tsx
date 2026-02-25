@@ -23,10 +23,6 @@ import Board from '@/components/game/Board';
 import { MiniDiceFace } from '@/components/game/Dice';
 import { PLAYER_COLOR_VALUES, PlayerData, PlayerColor } from '@/constants/board';
 
-// ─────────────────────────────────────────────
-// Toast system
-// ─────────────────────────────────────────────
-
 interface ToastData {
   key: number;
   icon: string;
@@ -34,7 +30,7 @@ interface ToastData {
   color: string;
 }
 
-function Toast({ icon, message, color, toastKey }: ToastData) {
+function Toast({ toastKey, icon, message, color }: { toastKey: number; icon: string; message: string; color: string }) {
   const y = useSharedValue(-80);
   const opacity = useSharedValue(0);
   const scale = useSharedValue(0.75);
@@ -67,10 +63,6 @@ function Toast({ icon, message, color, toastKey }: ToastData) {
   );
 }
 
-// ─────────────────────────────────────────────
-// Dice result pop (big number flash)
-// ─────────────────────────────────────────────
-
 function DiceResultPop({ value, isSix }: { value: number | null; isSix: boolean }) {
   const scale = useSharedValue(0);
   const opacity = useSharedValue(0);
@@ -81,7 +73,7 @@ function DiceResultPop({ value, isSix }: { value: number | null; isSix: boolean 
       prevValue.current = value;
       scale.value = withSequence(
         withTiming(1.3, { duration: 120, easing: Easing.out(Easing.back(2)) }),
-        withTiming(1.0, { duration: 100, easing: Easing.out(Easing.ease) }),
+        withTiming(1.0, { duration: 100 }),
         withDelay(900, withTiming(0, { duration: 220, easing: Easing.in(Easing.ease) })),
       );
       opacity.value = withSequence(
@@ -101,7 +93,6 @@ function DiceResultPop({ value, isSix }: { value: number | null; isSix: boolean 
   }));
 
   if (!value) return null;
-
   return (
     <Animated.View style={[styles.resultPop, style]} pointerEvents="none">
       <Text style={[styles.resultNum, isSix && styles.resultNumSix]}>
@@ -111,37 +102,208 @@ function DiceResultPop({ value, isSix }: { value: number | null; isSix: boolean 
   );
 }
 
-// ─────────────────────────────────────────────
-// AI thinking dots
-// ─────────────────────────────────────────────
-
 function ThinkingDots() {
   const d1 = useSharedValue(0.3);
   const d2 = useSharedValue(0.3);
   const d3 = useSharedValue(0.3);
-
   useEffect(() => {
     const anim = (sv: typeof d1, delay: number) => {
       sv.value = withDelay(delay, withRepeat(
-        withSequence(
-          withTiming(1, { duration: 400 }),
-          withTiming(0.3, { duration: 400 }),
-        ), -1, false
+        withSequence(withTiming(1, { duration: 400 }), withTiming(0.3, { duration: 400 })),
+        -1, false
       ));
     };
     anim(d1, 0); anim(d2, 130); anim(d3, 260);
     return () => { cancelAnimation(d1); cancelAnimation(d2); cancelAnimation(d3); };
   }, []);
-
   const s1 = useAnimatedStyle(() => ({ opacity: d1.value }));
   const s2 = useAnimatedStyle(() => ({ opacity: d2.value }));
   const s3 = useAnimatedStyle(() => ({ opacity: d3.value }));
-
   return (
     <View style={styles.dotsRow}>
       {([s1, s2, s3] as const).map((s, i) => (
         <Animated.View key={i} style={[styles.thinkDot, s]} />
       ))}
+    </View>
+  );
+}
+
+// ─────────────────────────────────────────────
+// Rolling dice for corner cards
+// ─────────────────────────────────────────────
+
+function CornerRollingDice({
+  value,
+  canRoll,
+  isActive,
+  onRoll,
+}: {
+  value: number | null;
+  canRoll: boolean;
+  isActive: boolean;
+  onRoll: () => void;
+}) {
+  const SIZE = 42;
+  const [displayValue, setDisplayValue] = useState<number>(value ?? 1);
+  const [isRolling, setIsRolling] = useState(false);
+
+  const pendingVal = useRef<number | null>(null);
+  const faceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const safeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const scaleAV = useSharedValue(1);
+  const rotX = useSharedValue(0);
+  const rotY = useSharedValue(0);
+  const breathe = useSharedValue(1);
+  const sixGlow = useSharedValue(0);
+
+  useEffect(() => {
+    if (value !== null) pendingVal.current = value;
+  }, [value]);
+
+  useEffect(() => {
+    if (canRoll && !isRolling) {
+      breathe.value = withRepeat(
+        withSequence(
+          withTiming(1.1, { duration: 500, easing: Easing.inOut(Easing.sin) }),
+          withTiming(0.92, { duration: 500, easing: Easing.inOut(Easing.sin) }),
+        ), -1, false
+      );
+    } else {
+      cancelAnimation(breathe);
+      breathe.value = withTiming(1, { duration: 200 });
+    }
+    return () => cancelAnimation(breathe);
+  }, [canRoll, isRolling]);
+
+  useEffect(() => {
+    return () => {
+      if (faceTimer.current) clearTimeout(faceTimer.current);
+      if (safeTimer.current) clearTimeout(safeTimer.current);
+    };
+  }, []);
+
+  const triggerRoll = useCallback(() => {
+    if (!canRoll || isRolling) return;
+
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    }
+
+    setIsRolling(true);
+    cancelAnimation(breathe);
+    cancelAnimation(sixGlow);
+    breathe.value = 1;
+    sixGlow.value = 0;
+
+    scaleAV.value = withSequence(
+      withTiming(0.82, { duration: 55, easing: Easing.in(Easing.cubic) }),
+      withTiming(1.12, { duration: 110, easing: Easing.out(Easing.back(2.5)) }),
+      withTiming(1.0, { duration: 70 }),
+    );
+
+    rotY.value = withSequence(
+      withTiming(180, { duration: 100, easing: Easing.linear }),
+      withTiming(360, { duration: 120, easing: Easing.linear }),
+      withTiming(520, { duration: 140, easing: Easing.out(Easing.cubic) }),
+      withTiming(640, { duration: 160, easing: Easing.out(Easing.cubic) }),
+      withTiming(720, { duration: 200, easing: Easing.out(Easing.cubic) }),
+      withTiming(0, { duration: 0 }),
+    );
+
+    rotX.value = withSequence(
+      withTiming(22, { duration: 200, easing: Easing.out(Easing.ease) }),
+      withTiming(-12, { duration: 200, easing: Easing.inOut(Easing.ease) }),
+      withTiming(5, { duration: 150, easing: Easing.inOut(Easing.ease) }),
+      withTiming(0, { duration: 170, easing: Easing.out(Easing.ease) }),
+    );
+
+    onRoll();
+
+    const DURATION = 800;
+    const startTime = Date.now();
+
+    const cycleFaces = () => {
+      const elapsed = Date.now() - startTime;
+      if (elapsed >= DURATION - 120) {
+        const final = pendingVal.current ?? value ?? 1;
+        setDisplayValue(final);
+        setIsRolling(false);
+
+        scaleAV.value = withSequence(
+          withTiming(1.18, { duration: 70, easing: Easing.out(Easing.ease) }),
+          withSpring(1, { damping: 5, stiffness: 260 }),
+        );
+
+        if (final === 6) {
+          sixGlow.value = withRepeat(
+            withSequence(
+              withTiming(1, { duration: 300 }),
+              withTiming(0.3, { duration: 300 }),
+            ), 5, false
+          );
+        }
+
+        if (Platform.OS !== 'web') {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        }
+        return;
+      }
+
+      setDisplayValue(Math.floor(Math.random() * 6) + 1);
+      const progress = elapsed / DURATION;
+      const delay = Math.round(50 + progress * progress * 80);
+      faceTimer.current = setTimeout(cycleFaces, delay);
+    };
+
+    faceTimer.current = setTimeout(cycleFaces, 40);
+
+    safeTimer.current = setTimeout(() => {
+      if (faceTimer.current) clearTimeout(faceTimer.current);
+      const final = pendingVal.current ?? value ?? 1;
+      setDisplayValue(final);
+      setIsRolling(false);
+      scaleAV.value = withSequence(
+        withTiming(1.15, { duration: 70 }),
+        withSpring(1, { damping: 6, stiffness: 250 }),
+      );
+    }, DURATION + 60);
+  }, [canRoll, isRolling, onRoll, value]);
+
+  const diceStyle = useAnimatedStyle(() => ({
+    transform: [
+      { perspective: 400 },
+      { rotateX: `${rotX.value}deg` },
+      { rotateY: `${rotY.value}deg` },
+      { scale: scaleAV.value * breathe.value },
+    ],
+  }));
+
+  const glowStyle = useAnimatedStyle(() => ({
+    opacity: sixGlow.value,
+  }));
+
+  return (
+    <View style={styles.diceSlot}>
+      <Pressable onPress={triggerRoll} disabled={!canRoll} hitSlop={12}>
+        <View style={styles.diceContainer}>
+          {canRoll && !isRolling && (
+            <Animated.View style={[styles.diceGlowRing, glowStyle]} pointerEvents="none" />
+          )}
+          <Animated.View style={diceStyle}>
+            <MiniDiceFace
+              value={displayValue}
+              size={SIZE}
+              active={canRoll || isRolling}
+            />
+          </Animated.View>
+          {!isRolling && displayValue === 6 && isActive && (
+            <Animated.View style={[styles.sixMiniGlow, glowStyle]} pointerEvents="none" />
+          )}
+        </View>
+      </Pressable>
+      {canRoll && !isRolling && <Text style={styles.tapHint}>TAP!</Text>}
+      {isRolling && <Text style={styles.rollingHint}>...</Text>}
     </View>
   );
 }
@@ -171,7 +333,6 @@ function CornerCard({
   const isActive = playerIndex === currentPlayerIndex;
   const canRoll = isActive && isUserTurn && gamePhase === 'rolling';
   const isAIThinking = isActive && player.isAI && (gamePhase === 'rolling' || gamePhase === 'animating');
-  const diceDisplayValue = diceValue ?? 6;
 
   const borderAnim = useSharedValue(0);
 
@@ -198,63 +359,52 @@ function CornerCard({
   }));
 
   return (
-    <Pressable
-      onPress={canRoll ? onRoll : undefined}
-      testID={`player-corner-${playerIndex}`}
-    >
-      <Animated.View style={[
-        styles.cornerCard,
-        canRoll && styles.cornerCardActive,
-        cardStyle,
-      ]}>
-        <View style={[styles.cornerAvatar, { backgroundColor: c.main }]}>
-          <Text style={styles.cornerInitial}>{player.name.charAt(0).toUpperCase()}</Text>
-          {isActive && <View style={styles.activeDot} />}
-          {player.isAI && (
-            <View style={styles.aiTag}>
-              <Text style={styles.aiTagText}>AI</Text>
-            </View>
-          )}
-        </View>
-
-        <Text style={[styles.cornerName, isActive && styles.cornerNameActive]} numberOfLines={1}>
-          {player.name}
-        </Text>
-
-        <View style={styles.diceSlot}>
-          {isAIThinking ? (
-            <ThinkingDots />
-          ) : (
-            <>
-              <MiniDiceFace
-                value={isActive ? diceDisplayValue : (diceValue ?? 1)}
-                size={38}
-                active={canRoll}
-              />
-              {canRoll && <Text style={styles.tapHint}>TAP!</Text>}
-            </>
-          )}
-        </View>
-
-        <View style={styles.tokenTrack}>
-          {player.tokens.map((t, i) => (
-            <View key={i} style={[
-              styles.trackDot,
-              t.state === 'finished' ? styles.trackDotFinished
-              : t.state === 'active' ? [styles.trackDotActive, { backgroundColor: c.main }]
-              : styles.trackDotHome,
-            ]} />
-          ))}
-        </View>
-
-        {player.finishedTokens > 0 && (
-          <View style={styles.crownRow}>
-            <Text style={styles.crownText}>👑</Text>
-            <Text style={styles.crownCount}>{player.finishedTokens}/4</Text>
-          </View>
+    <Animated.View style={[
+      styles.cornerCard,
+      isActive && styles.cornerCardActive,
+      cardStyle,
+    ]} testID={`player-corner-${playerIndex}`}>
+      <View style={[styles.cornerAvatar, { backgroundColor: c.main }]}>
+        <Text style={styles.cornerInitial}>{player.name.charAt(0).toUpperCase()}</Text>
+        {isActive && <View style={styles.activeDot} />}
+        {player.isAI && (
+          <View style={styles.aiTag}><Text style={styles.aiTagText}>AI</Text></View>
         )}
-      </Animated.View>
-    </Pressable>
+      </View>
+
+      <Text style={[styles.cornerName, isActive && styles.cornerNameActive]} numberOfLines={1}>
+        {player.name}
+      </Text>
+
+      {isAIThinking ? (
+        <View style={styles.diceSlot}><ThinkingDots /></View>
+      ) : (
+        <CornerRollingDice
+          value={isActive ? diceValue : (diceValue ?? null)}
+          canRoll={canRoll}
+          isActive={isActive}
+          onRoll={onRoll}
+        />
+      )}
+
+      <View style={styles.tokenTrack}>
+        {player.tokens.map((t, i) => (
+          <View key={i} style={[
+            styles.trackDot,
+            t.state === 'finished' ? styles.trackDotFinished
+            : t.state === 'active' ? [styles.trackDotActive, { backgroundColor: c.main }]
+            : styles.trackDotHome,
+          ]} />
+        ))}
+      </View>
+
+      {player.finishedTokens > 0 && (
+        <View style={styles.crownRow}>
+          <Text style={styles.crownText}>👑</Text>
+          <Text style={styles.crownCount}>{player.finishedTokens}/4</Text>
+        </View>
+      )}
+    </Animated.View>
   );
 }
 
@@ -311,9 +461,7 @@ export default function GameScreen() {
   }, [diceValue, consecutiveSixes]);
 
   useEffect(() => {
-    if (lastKill && !prevKill.current) {
-      showToast('💥', 'Token sent home!', '#FF6B6B');
-    }
+    if (lastKill && !prevKill.current) showToast('💥', 'Token sent home!', '#FF6B6B');
     prevKill.current = lastKill;
   }, [lastKill]);
 
@@ -330,7 +478,6 @@ export default function GameScreen() {
   const currentPlayer = players[currentPlayerIndex];
   const isUserTurn = !!(currentPlayer && !currentPlayer.isAI);
   const isSix = diceValue === 6;
-
   const p = (i: number) => players[i] ?? null;
 
   const handleExit = () => {
@@ -339,12 +486,6 @@ export default function GameScreen() {
       { text: 'Stay', style: 'cancel' },
       { text: 'Leave', style: 'destructive', onPress: () => { resetGame(); router.replace('/'); } },
     ]);
-  };
-
-  const handlePlayAgain = () => {
-    if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    resetGame();
-    router.replace('/');
   };
 
   if (players.length === 0) {
@@ -391,7 +532,6 @@ export default function GameScreen() {
         <View style={styles.exitBtn} />
       </View>
 
-      {/* Toast layer */}
       {toast.message !== '' && (
         <View style={styles.toastLayer} pointerEvents="none">
           <Toast toastKey={toast.key} icon={toast.icon} message={toast.message} color={toast.color} />
@@ -400,7 +540,6 @@ export default function GameScreen() {
 
       <View style={styles.topRow}>
         {p(1) ? <CornerCard player={p(1)!} {...cardProps(1)} /> : <View style={styles.cornerSpacer} />}
-
         <View style={styles.topCenter}>
           {statusMsg ? (
             <View style={styles.statusBubble}>
@@ -409,7 +548,6 @@ export default function GameScreen() {
           ) : null}
           <DiceResultPop value={diceValue} isSix={isSix} />
         </View>
-
         {p(2) ? <CornerCard player={p(2)!} {...cardProps(2)} /> : <View style={styles.cornerSpacer} />}
       </View>
 
@@ -440,7 +578,6 @@ export default function GameScreen() {
                 <Text style={styles.winName}>{players.find(p => p.color === winner)?.name}</Text>
               </View>
               <Text style={styles.winSub}>wins the match!</Text>
-
               <View style={styles.winStats}>
                 {players.map(pl => (
                   <View key={pl.color} style={styles.winStatRow}>
@@ -458,9 +595,8 @@ export default function GameScreen() {
                   </View>
                 ))}
               </View>
-
               <View style={styles.winActions}>
-                <Pressable onPress={handlePlayAgain}
+                <Pressable onPress={() => { resetGame(); router.replace('/'); }}
                   style={({ pressed }) => [styles.winBtn, pressed && { opacity: 0.85 }]}>
                   <LinearGradient colors={[Colors.gold, Colors.goldDark]} style={styles.winBtnGrad}>
                     <Text style={styles.winBtnText}>↩  Play Again</Text>
@@ -479,7 +615,7 @@ export default function GameScreen() {
   );
 }
 
-const CARD_W = 86;
+const CARD_W = 90;
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
@@ -501,8 +637,7 @@ const styles = StyleSheet.create({
 
   toastLayer: {
     position: 'absolute', top: 0, left: 0, right: 0,
-    zIndex: 999, alignItems: 'center',
-    paddingTop: 88,
+    zIndex: 999, alignItems: 'center', paddingTop: 88,
   },
   toast: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
@@ -530,11 +665,7 @@ const styles = StyleSheet.create({
     fontSize: 22, fontFamily: 'Outfit_700Bold', color: '#FFFFFF',
     textShadowColor: 'rgba(180,130,255,0.8)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 12,
   },
-  resultNumSix: {
-    color: Colors.gold,
-    textShadowColor: 'rgba(255,215,0,0.9)',
-    textShadowRadius: 16,
-  },
+  resultNumSix: { color: Colors.gold, textShadowColor: 'rgba(255,215,0,0.9)', textShadowRadius: 16 },
 
   cornerCard: {
     width: CARD_W, alignItems: 'center', gap: 4,
@@ -547,27 +678,41 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.45, shadowRadius: 10, elevation: 8,
   },
   cornerAvatar: {
-    width: 44, height: 44, borderRadius: 12,
+    width: 38, height: 38, borderRadius: 10,
     alignItems: 'center', justifyContent: 'center', position: 'relative',
   },
-  cornerInitial: { fontSize: 20, fontFamily: 'Outfit_700Bold', color: '#FFF' },
+  cornerInitial: { fontSize: 18, fontFamily: 'Outfit_700Bold', color: '#FFF' },
   activeDot: {
     position: 'absolute', top: -3, right: -3,
-    width: 11, height: 11, borderRadius: 6,
+    width: 10, height: 10, borderRadius: 5,
     backgroundColor: '#4ADE80', borderWidth: 2, borderColor: '#FFF',
   },
   aiTag: {
     position: 'absolute', bottom: -3, left: -3,
     backgroundColor: 'rgba(0,0,0,0.7)', paddingHorizontal: 3, paddingVertical: 1, borderRadius: 4,
   },
-  aiTagText: { fontSize: 8, color: Colors.gold, fontFamily: 'Outfit_700Bold' },
+  aiTagText: { fontSize: 7, color: Colors.gold, fontFamily: 'Outfit_700Bold' },
   cornerName: {
     fontSize: 10, fontFamily: 'Outfit_600SemiBold',
     color: 'rgba(255,255,255,0.55)', textAlign: 'center', maxWidth: CARD_W - 8,
   },
   cornerNameActive: { color: '#FFF' },
-  diceSlot: { alignItems: 'center', gap: 2, minHeight: 48, justifyContent: 'center' },
+
+  diceSlot: { alignItems: 'center', gap: 2, minHeight: 52, justifyContent: 'center' },
+  diceContainer: { alignItems: 'center', justifyContent: 'center', width: 50, height: 50 },
+  diceGlowRing: {
+    position: 'absolute', width: 52, height: 52, borderRadius: 14,
+    borderWidth: 2, borderColor: 'rgba(180,130,255,0.7)',
+  },
+  sixMiniGlow: {
+    position: 'absolute', width: 54, height: 54, borderRadius: 14,
+    borderWidth: 2.5, borderColor: 'rgba(255,215,0,0.9)',
+    shadowColor: '#FFD700', shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.8, shadowRadius: 8, elevation: 6,
+  },
   tapHint: { fontSize: 9, fontFamily: 'Outfit_700Bold', color: '#FFD700', letterSpacing: 1 },
+  rollingHint: { fontSize: 12, fontFamily: 'Outfit_700Bold', color: 'rgba(255,255,255,0.5)', letterSpacing: 2 },
+
   dotsRow: { flexDirection: 'row', gap: 5, height: 38, alignItems: 'center' },
   thinkDot: {
     width: 7, height: 7, borderRadius: 4,
@@ -591,25 +736,12 @@ const styles = StyleSheet.create({
   },
   bottomCenter: { flex: 1 },
 
-  errText: {
-    fontSize: 16, fontFamily: 'Outfit_500Medium',
-    color: Colors.textSecondary, textAlign: 'center', marginTop: 100,
-  },
-  errBtn: {
-    marginTop: 16, paddingHorizontal: 24, paddingVertical: 12,
-    backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 12, alignSelf: 'center',
-  },
+  errText: { fontSize: 16, fontFamily: 'Outfit_500Medium', color: Colors.textSecondary, textAlign: 'center', marginTop: 100 },
+  errBtn: { marginTop: 16, paddingHorizontal: 24, paddingVertical: 12, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 12, alignSelf: 'center' },
   errBtnText: { fontSize: 14, fontFamily: 'Outfit_500Medium', color: Colors.gold },
 
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.85)',
-    alignItems: 'center', justifyContent: 'center', zIndex: 100,
-  },
-  winCard: {
-    borderRadius: 24, overflow: 'hidden', width: '85%', maxWidth: 320,
-    borderWidth: 1, borderColor: `${Colors.gold}40`,
-  },
+  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.85)', alignItems: 'center', justifyContent: 'center', zIndex: 100 },
+  winCard: { borderRadius: 24, overflow: 'hidden', width: '85%', maxWidth: 320, borderWidth: 1, borderColor: `${Colors.gold}40` },
   winGrad: { alignItems: 'center', paddingVertical: 32, paddingHorizontal: 24, gap: 6 },
   winCrown: { fontSize: 48 },
   winTitle: { fontSize: 30, fontFamily: 'Outfit_700Bold', color: Colors.gold },
@@ -617,7 +749,6 @@ const styles = StyleSheet.create({
   winDot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)' },
   winName: { fontSize: 17, fontFamily: 'Outfit_600SemiBold', color: Colors.white },
   winSub: { fontSize: 13, fontFamily: 'Outfit_400Regular', color: Colors.textSecondary, marginBottom: 4 },
-
   winStats: { width: '100%', gap: 6, marginTop: 4 },
   winStatRow: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
@@ -628,7 +759,6 @@ const styles = StyleSheet.create({
   winStatTokens: { flexDirection: 'row', gap: 3 },
   winStatToken: { width: 8, height: 8, borderRadius: 4 },
   winStatScore: { fontSize: 11, fontFamily: 'Outfit_700Bold', color: Colors.gold, width: 20, textAlign: 'right' },
-
   winActions: { marginTop: 16, gap: 12, width: '100%', alignItems: 'center' },
   winBtn: { borderRadius: 14, overflow: 'hidden', width: '100%' },
   winBtnGrad: { alignItems: 'center', justifyContent: 'center', paddingVertical: 14 },
