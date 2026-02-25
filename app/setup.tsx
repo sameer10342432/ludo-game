@@ -10,7 +10,6 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons, MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import Colors from '@/constants/colors';
 import { useGame } from '@/contexts/GameContext';
@@ -51,7 +50,7 @@ export default function SetupScreen() {
     >
       <View style={[styles.header, { paddingTop: insets.top + webTopInset + 12 }]}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Feather name="x" size={22} color={Colors.white} />
+          <Text style={styles.backText}>←</Text>
         </Pressable>
         <Text style={styles.headerTitle}>
           {isAI ? 'Play vs AI' : 'Local Multiplayer'}
@@ -93,11 +92,9 @@ export default function SetupScreen() {
                   }}
                   style={[styles.difficultyBtn, difficulty === d && styles.difficultyBtnActive]}
                 >
-                  <MaterialCommunityIcons
-                    name={d === 'easy' ? 'emoticon-happy' : d === 'medium' ? 'emoticon-neutral' : 'emoticon-devil'}
-                    size={22}
-                    color={difficulty === d ? Colors.gold : Colors.textMuted}
-                  />
+                  <Text style={styles.difficultyEmoji}>
+                    {d === 'easy' ? '😊' : d === 'medium' ? '😐' : '😈'}
+                  </Text>
                   <Text style={[styles.difficultyText, difficulty === d && styles.difficultyTextActive]}>
                     {d.charAt(0).toUpperCase() + d.slice(1)}
                   </Text>
@@ -118,7 +115,7 @@ export default function SetupScreen() {
             style={styles.toggleRow}
           >
             <View style={styles.toggleInfo}>
-              <MaterialCommunityIcons name="shield-star" size={20} color={Colors.gold} />
+              <Text style={styles.toggleEmoji}>🛡️</Text>
               <View>
                 <Text style={styles.toggleTitle}>Safe Zones</Text>
                 <Text style={styles.toggleDesc}>Tokens can't be killed on safe spots</Text>
@@ -137,7 +134,7 @@ export default function SetupScreen() {
             style={styles.toggleRow}
           >
             <View style={styles.toggleInfo}>
-              <MaterialCommunityIcons name="sword-cross" size={20} color={Colors.player.redLight} />
+              <Text style={styles.toggleEmoji}>⚔️</Text>
               <View>
                 <Text style={styles.toggleTitle}>Kill Bonus</Text>
                 <Text style={styles.toggleDesc}>Extra turn when you capture a token</Text>
@@ -180,8 +177,7 @@ export default function SetupScreen() {
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
           >
-            <MaterialCommunityIcons name="dice-multiple" size={22} color={Colors.bg1} />
-            <Text style={styles.startText}>Start Game</Text>
+            <Text style={styles.startText}>🎲  Start Game</Text>
           </LinearGradient>
         </Pressable>
       </View>
@@ -208,6 +204,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  backText: { fontSize: 22, color: '#FFF', fontFamily: 'Outfit_600SemiBold' },
+  difficultyEmoji: { fontSize: 22 },
+  toggleEmoji: { fontSize: 20 },
   headerTitle: {
     fontSize: 18,
     fontFamily: 'Outfit_600SemiBold',

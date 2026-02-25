@@ -11,17 +11,16 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons, MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import Colors from '@/constants/colors';
 import { getProfile, getStats, saveProfile, PlayerProfile, GameStats } from '@/lib/storage';
 
 const RANK_TIERS = [
-  { name: 'Beginner', minLevel: 1, icon: 'shield-outline' as const, color: '#95A5A6' },
-  { name: 'Silver', minLevel: 5, icon: 'shield-half-full' as const, color: '#BDC3C7' },
-  { name: 'Gold', minLevel: 10, icon: 'shield' as const, color: '#F1C40F' },
-  { name: 'Platinum', minLevel: 20, icon: 'shield-star' as const, color: '#1ABC9C' },
-  { name: 'Diamond', minLevel: 35, icon: 'diamond-stone' as const, color: '#3498DB' },
+  { name: 'Beginner', minLevel: 1, emoji: '🛡️', color: '#95A5A6' },
+  { name: 'Silver', minLevel: 5, emoji: '⚔️', color: '#BDC3C7' },
+  { name: 'Gold', minLevel: 10, emoji: '🥇', color: '#F1C40F' },
+  { name: 'Platinum', minLevel: 20, emoji: '💎', color: '#1ABC9C' },
+  { name: 'Diamond', minLevel: 35, emoji: '👑', color: '#3498DB' },
 ];
 
 function getRank(level: number) {
@@ -74,7 +73,7 @@ export default function ProfileScreen() {
     >
       <View style={[styles.header, { paddingTop: insets.top + webTopInset + 12 }]}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Feather name="x" size={22} color={Colors.white} />
+          <Text style={styles.backText}>←</Text>
         </Pressable>
         <Text style={styles.headerTitle}>Profile</Text>
         <View style={{ width: 40 }} />
@@ -87,7 +86,7 @@ export default function ProfileScreen() {
       >
         <View style={styles.profileCard}>
           <View style={styles.avatarLarge}>
-            <Ionicons name="person" size={36} color={Colors.gold} />
+            <Text style={styles.avatarEmoji}>👤</Text>
           </View>
 
           {editingName ? (
@@ -102,18 +101,18 @@ export default function ProfileScreen() {
                 onSubmitEditing={handleSaveName}
               />
               <Pressable onPress={handleSaveName} style={styles.saveNameBtn}>
-                <Feather name="check" size={18} color={Colors.gold} />
+                <Text style={styles.saveText}>✓</Text>
               </Pressable>
             </View>
           ) : (
             <Pressable onPress={() => setEditingName(true)} style={styles.nameRow}>
               <Text style={styles.profileName}>{profile.name}</Text>
-              <Feather name="edit-2" size={14} color={Colors.textMuted} />
+              <Text style={styles.editEmoji}>✏️</Text>
             </Pressable>
           )}
 
           <View style={styles.rankBadge}>
-            <MaterialCommunityIcons name={rank.icon} size={18} color={rank.color} />
+            <Text style={styles.rankEmoji}>{rank.emoji}</Text>
             <Text style={[styles.rankText, { color: rank.color }]}>{rank.name}</Text>
           </View>
 
@@ -127,7 +126,7 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.coinsCard}>
-          <MaterialCommunityIcons name="diamond-stone" size={24} color={Colors.goldLight} />
+          <Text style={styles.coinsEmoji}>🪙</Text>
           <View>
             <Text style={styles.coinsValue}>{profile.coins}</Text>
             <Text style={styles.coinsLabel}>Coins</Text>
@@ -137,24 +136,24 @@ export default function ProfileScreen() {
         <Text style={styles.sectionTitle}>Statistics</Text>
 
         <View style={styles.statsGrid}>
-          <StatCard label="Games Played" value={stats.gamesPlayed.toString()} icon="gamepad-variant" />
-          <StatCard label="Games Won" value={stats.gamesWon.toString()} icon="trophy" />
-          <StatCard label="Win Rate" value={stats.gamesPlayed > 0 ? `${Math.round((stats.gamesWon / stats.gamesPlayed) * 100)}%` : '0%'} icon="percent" />
-          <StatCard label="Best Streak" value={stats.bestWinStreak.toString()} icon="fire" />
-          <StatCard label="Tokens Captured" value={stats.tokensKilled.toString()} icon="sword" />
-          <StatCard label="Tokens Home" value={stats.tokensFinished.toString()} icon="home-circle" />
-          <StatCard label="Dice Rolled" value={stats.totalDiceRolls.toString()} icon="dice-multiple" />
-          <StatCard label="Sixes Rolled" value={stats.sixesRolled.toString()} icon="dice-6" />
+          <StatCard label="Games Played" value={stats.gamesPlayed.toString()} emoji="🎮" />
+          <StatCard label="Games Won" value={stats.gamesWon.toString()} emoji="🏆" />
+          <StatCard label="Win Rate" value={stats.gamesPlayed > 0 ? `${Math.round((stats.gamesWon / stats.gamesPlayed) * 100)}%` : '0%'} emoji="📈" />
+          <StatCard label="Best Streak" value={stats.bestWinStreak.toString()} emoji="🔥" />
+          <StatCard label="Tokens Captured" value={stats.tokensKilled.toString()} emoji="⚔️" />
+          <StatCard label="Tokens Home" value={stats.tokensFinished.toString()} emoji="🏠" />
+          <StatCard label="Dice Rolled" value={stats.totalDiceRolls.toString()} emoji="🎲" />
+          <StatCard label="Sixes Rolled" value={stats.sixesRolled.toString()} emoji="6️⃣" />
         </View>
       </ScrollView>
     </LinearGradient>
   );
 }
 
-function StatCard({ label, value, icon }: { label: string; value: string; icon: string }) {
+function StatCard({ label, value, emoji }: { label: string; value: string; emoji: string }) {
   return (
     <View style={styles.statCard}>
-      <MaterialCommunityIcons name={icon as any} size={20} color={Colors.gold} />
+      <Text style={styles.statCardEmoji}>{emoji}</Text>
       <Text style={styles.statCardValue}>{value}</Text>
       <Text style={styles.statCardLabel}>{label}</Text>
     </View>
@@ -202,6 +201,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.whiteAlpha2,
     gap: 10,
   },
+  backText: { fontSize: 22, color: '#FFF', fontFamily: 'Outfit_600SemiBold' },
   avatarLarge: {
     width: 72,
     height: 72,
@@ -213,6 +213,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.goldDark,
     marginBottom: 4,
   },
+  avatarEmoji: { fontSize: 38 },
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -241,6 +242,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.gold,
   },
+  editEmoji: { fontSize: 14 },
   saveNameBtn: {
     width: 36,
     height: 36,
@@ -249,6 +251,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  saveText: { fontSize: 18, color: Colors.gold, fontFamily: 'Outfit_700Bold' },
   rankBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -260,6 +263,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: `${Colors.gold}20`,
   },
+  rankEmoji: { fontSize: 18 },
   rankText: {
     fontSize: 13,
     fontFamily: 'Outfit_600SemiBold',
@@ -308,6 +312,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_700Bold',
     color: Colors.goldLight,
   },
+  coinsEmoji: { fontSize: 26 },
   coinsLabel: {
     fontSize: 12,
     fontFamily: 'Outfit_400Regular',
@@ -337,6 +342,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.whiteAlpha2,
   },
+  statCardEmoji: { fontSize: 22 },
   statCardValue: {
     fontSize: 22,
     fontFamily: 'Outfit_700Bold',

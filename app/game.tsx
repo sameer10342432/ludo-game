@@ -11,9 +11,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons, MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import Animated, {
-  FadeIn,
   FadeInUp,
   ZoomIn,
 } from 'react-native-reanimated';
@@ -97,7 +95,7 @@ export default function GameScreen() {
     >
       <View style={[styles.topBar, { paddingTop: insets.top + webTopInset + 8 }]}>
         <Pressable onPress={handleExit} style={styles.exitBtn}>
-          <Feather name="arrow-left" size={20} color={Colors.white} />
+          <Text style={styles.exitText}>←</Text>
         </Pressable>
         <View style={styles.turnIndicator}>
           {currentPlayer && (
@@ -177,7 +175,7 @@ export default function GameScreen() {
               colors={[Colors.bg2, Colors.bg1]}
               style={styles.winnerGradient}
             >
-              <MaterialCommunityIcons name="crown" size={56} color={Colors.gold} />
+              <Text style={styles.winnerCrown}>👑</Text>
               <Text style={styles.winnerTitle}>Victory!</Text>
               <View style={styles.winnerInfo}>
                 <View style={[styles.winnerDot, { backgroundColor: PLAYER_COLOR_VALUES[winner].main }]} />
@@ -196,8 +194,7 @@ export default function GameScreen() {
                     colors={[Colors.gold, Colors.goldDark]}
                     style={styles.winnerBtnGradient}
                   >
-                    <MaterialCommunityIcons name="restart" size={20} color={Colors.background} />
-                    <Text style={styles.winnerBtnText}>Play Again</Text>
+                    <Text style={styles.winnerBtnText}>↩  Play Again</Text>
                   </LinearGradient>
                 </Pressable>
 
@@ -208,8 +205,7 @@ export default function GameScreen() {
                   }}
                   style={({ pressed }) => [styles.homeBtn, pressed && { opacity: 0.8 }]}
                 >
-                  <Ionicons name="home" size={18} color={Colors.textSecondary} />
-                  <Text style={styles.homeBtnText}>Home</Text>
+                  <Text style={styles.homeBtnText}>🏠  Home</Text>
                 </Pressable>
               </View>
             </LinearGradient>
@@ -238,6 +234,11 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.15)',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  exitText: {
+    fontSize: 22,
+    color: '#FFFFFF',
+    fontFamily: 'Outfit_600SemiBold',
   },
   turnIndicator: {
     flexDirection: 'row',
@@ -337,6 +338,10 @@ const styles = StyleSheet.create({
     paddingVertical: 40,
     paddingHorizontal: 24,
     gap: 8,
+  },
+  winnerCrown: {
+    fontSize: 52,
+    marginBottom: 4,
   },
   winnerTitle: {
     fontSize: 32,
