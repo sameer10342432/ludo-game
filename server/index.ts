@@ -3,6 +3,7 @@ import type { Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import * as fs from "fs";
 import * as path from "path";
+import { createProxyMiddleware } from "http-proxy-middleware";
 
 const app = express();
 const log = console.log;
@@ -160,17 +161,35 @@ function serveLandingPage({
   res.status(200).send(html);
 }
 
+function isNativeExpoRequest(req: Request): boolean {
+  const platform = req.header("expo-platform");
+  if (platform === "ios" || platform === "android") return true;
+  if (req.path.endsWith(".bundle")) return true;
+  if (req.path.startsWith("/__metro") || req.path.startsWith("/symbolicate")) return true;
+  return false;
+}
+
 function configureExpoAndLanding(app: express.Application) {
-  log("Serving static Expo web build from dist/");
+  log("Serving static web build + proxying native Expo requests to Metro");
+
+  const metroProxy = createProxyMiddleware({
+    target: "http://localhost:19006",
+    changeOrigin: true,
+    ws: true,
+    on: {
+      error: (_err: Error, _req: Request, res: Response) => {
+        if (res && !res.headersSent && typeof (res as Response).status === "function") {
+          (res as Response).status(502).send("Metro starting up...");
+        }
+      },
+    },
+  });
 
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (req.path.startsWith("/api")) return next();
-
-    const platform = req.header("expo-platform");
-    if (platform && (platform === "ios" || platform === "android")) {
-      return serveExpoManifest(platform, res);
+    if (isNativeExpoRequest(req)) {
+      return (metroProxy as express.RequestHandler)(req, res, next);
     }
-
     next();
   });
 
@@ -186,7 +205,7 @@ function configureExpoAndLanding(app: express.Application) {
     next();
   });
 
-  log("Expo routing: Serving static build from dist/");
+  log("Expo routing: static web from dist/, native requests -> Metro:19006");
 }
 
 function setupErrorHandler(app: express.Application) {
