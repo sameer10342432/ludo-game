@@ -180,31 +180,38 @@ export interface GameSettings {
   killBonus: boolean;
 }
 
+export function getStepsToHomeEntry(color: PlayerColor): number {
+  const totalMainPath = MAIN_PATH.length;
+  const startPos = START_POSITIONS[color];
+  const homeEntry = HOME_ENTRY_POSITIONS[color];
+  return homeEntry >= startPos
+    ? homeEntry - startPos
+    : totalMainPath - startPos + homeEntry;
+}
+
+export function getMaxSteps(color: PlayerColor): number {
+  return getStepsToHomeEntry(color) + HOME_PATHS[color].length;
+}
+
 export function getTokenBoardPosition(token: TokenData): Position {
   if (token.state === 'home') {
     return HOME_POSITIONS[token.color][token.index];
   }
   if (token.state === 'finished') {
-    return HOME_PATHS[token.color][5];
+    return HOME_PATHS[token.color][HOME_PATHS[token.color].length - 1];
   }
 
-  const totalMainPath = MAIN_PATH.length;
-  const startPos = START_POSITIONS[token.color];
-  const homeEntry = HOME_ENTRY_POSITIONS[token.color];
+  const stepsToHome = getStepsToHomeEntry(token.color);
 
-  const stepsToHomeEntry = homeEntry >= startPos
-    ? homeEntry - startPos + 1
-    : totalMainPath - startPos + homeEntry + 1;
-
-  if (token.stepsFromStart > stepsToHomeEntry) {
-    const homePathIndex = token.stepsFromStart - stepsToHomeEntry - 1;
+  if (token.stepsFromStart > stepsToHome) {
+    const homePathIndex = token.stepsFromStart - stepsToHome - 1;
     if (homePathIndex < HOME_PATHS[token.color].length) {
       return HOME_PATHS[token.color][homePathIndex];
     }
-    return HOME_PATHS[token.color][5];
+    return HOME_PATHS[token.color][HOME_PATHS[token.color].length - 1];
   }
 
-  const actualPos = (startPos + token.stepsFromStart) % totalMainPath;
+  const actualPos = (START_POSITIONS[token.color] + token.stepsFromStart) % MAIN_PATH.length;
   return MAIN_PATH[actualPos];
 }
 
@@ -212,32 +219,16 @@ export function canTokenMove(token: TokenData, diceValue: number, color: PlayerC
   if (token.state === 'finished') return false;
   if (token.state === 'home') return diceValue === 6;
 
-  const totalMainPath = MAIN_PATH.length;
-  const startPos = START_POSITIONS[color];
-  const homeEntry = HOME_ENTRY_POSITIONS[color];
-
-  const stepsToHomeEntry = homeEntry >= startPos
-    ? homeEntry - startPos + 1
-    : totalMainPath - startPos + homeEntry + 1;
-
   const newSteps = token.stepsFromStart + diceValue;
-  const maxSteps = stepsToHomeEntry + HOME_PATHS[color].length;
-
-  return newSteps <= maxSteps;
+  return newSteps <= getMaxSteps(color);
 }
 
 export function isTokenSafe(token: TokenData): boolean {
   if (token.state !== 'active') return false;
 
-  const totalMainPath = MAIN_PATH.length;
-  const startPos = START_POSITIONS[token.color];
-  const homeEntry = HOME_ENTRY_POSITIONS[token.color];
-  const stepsToHomeEntry = homeEntry >= startPos
-    ? homeEntry - startPos + 1
-    : totalMainPath - startPos + homeEntry + 1;
+  const stepsToHome = getStepsToHomeEntry(token.color);
+  if (token.stepsFromStart > stepsToHome) return true;
 
-  if (token.stepsFromStart > stepsToHomeEntry) return true;
-
-  const actualPos = (startPos + token.stepsFromStart) % totalMainPath;
+  const actualPos = (START_POSITIONS[token.color] + token.stepsFromStart) % MAIN_PATH.length;
   return SAFE_POSITIONS.includes(actualPos);
 }

@@ -4,11 +4,12 @@ import {
   PlayerColor,
   MAIN_PATH,
   START_POSITIONS,
-  HOME_ENTRY_POSITIONS,
   HOME_PATHS,
   SAFE_POSITIONS,
   TOKENS_PER_PLAYER,
   canTokenMove,
+  getStepsToHomeEntry,
+  getMaxSteps,
   AIDifficulty,
   GameSettings,
 } from '@/constants/board';
@@ -70,18 +71,14 @@ export function moveToken(
 
     const totalMainPath = MAIN_PATH.length;
     const startPos = START_POSITIONS[token.color];
-    const homeEntry = HOME_ENTRY_POSITIONS[token.color];
-    const stepsToHomeEntry = homeEntry >= startPos
-      ? homeEntry - startPos + 1
-      : totalMainPath - startPos + homeEntry + 1;
-
-    const maxSteps = stepsToHomeEntry + HOME_PATHS[token.color].length;
+    const stepsToHome = getStepsToHomeEntry(token.color);
+    const maxSteps = getMaxSteps(token.color);
 
     if (tokenToMove.stepsFromStart >= maxSteps) {
       tokenToMove.state = 'finished';
       player.finishedTokens += 1;
       finished = true;
-    } else if (tokenToMove.stepsFromStart <= stepsToHomeEntry) {
+    } else if (tokenToMove.stepsFromStart <= stepsToHome) {
       const actualPos = (startPos + tokenToMove.stepsFromStart) % totalMainPath;
       tokenToMove.pathPosition = actualPos;
 
@@ -92,6 +89,8 @@ export function moveToken(
           for (const otherToken of otherPlayer.tokens) {
             if (otherToken.state !== 'active') continue;
             const otherStart = START_POSITIONS[otherToken.color];
+            const otherStepsToHome = getStepsToHomeEntry(otherToken.color);
+            if (otherToken.stepsFromStart > otherStepsToHome) continue;
             const otherActualPos = (otherStart + otherToken.stepsFromStart) % totalMainPath;
             if (otherActualPos === actualPos) {
               otherToken.state = 'home';
@@ -136,18 +135,15 @@ export function getAIMove(
 
     const newSteps = token.stepsFromStart + diceValue;
     const startPos = START_POSITIONS[token.color];
-    const homeEntry = HOME_ENTRY_POSITIONS[token.color];
-    const stepsToHomeEntry = homeEntry >= startPos
-      ? homeEntry - startPos + 1
-      : totalMainPath - startPos + homeEntry + 1;
-    const maxSteps = stepsToHomeEntry + HOME_PATHS[token.color].length;
+    const stepsToHome = getStepsToHomeEntry(token.color);
+    const maxSteps = getMaxSteps(token.color);
 
     if (newSteps >= maxSteps) {
       score += 100;
       return { token, score };
     }
 
-    if (newSteps > stepsToHomeEntry) {
+    if (newSteps > stepsToHome) {
       score += 60;
       return { token, score };
     }
@@ -159,6 +155,8 @@ export function getAIMove(
       for (const otherToken of otherPlayer.tokens) {
         if (otherToken.state !== 'active') continue;
         const otherStart = START_POSITIONS[otherToken.color];
+        const otherStepsToHome = getStepsToHomeEntry(otherToken.color);
+        if (otherToken.stepsFromStart > otherStepsToHome) continue;
         const otherActualPos = (otherStart + otherToken.stepsFromStart) % totalMainPath;
         if (otherActualPos === newActualPos) {
           score += difficulty === 'hard' ? 80 : 50;
@@ -177,6 +175,8 @@ export function getAIMove(
         for (const otherToken of otherPlayer.tokens) {
           if (otherToken.state !== 'active') continue;
           const otherStart = START_POSITIONS[otherToken.color];
+          const otherStepsToHome = getStepsToHomeEntry(otherToken.color);
+          if (otherToken.stepsFromStart > otherStepsToHome) continue;
           const otherActualPos = (otherStart + otherToken.stepsFromStart) % totalMainPath;
           for (let d = 1; d <= 6; d++) {
             const dangerPos = (otherStart + otherToken.stepsFromStart + d) % totalMainPath;
