@@ -142,10 +142,10 @@ export const START_POSITIONS: Record<PlayerColor, number> = {
 };
 
 export const HOME_ENTRY_POSITIONS: Record<PlayerColor, number> = {
-  red: 51,
-  green: 12,
-  yellow: 25,
-  blue: 38,
+  red: 50,
+  green: 11,
+  yellow: 24,
+  blue: 37,
 };
 
 export const SAFE_POSITIONS: number[] = [0, 8, 13, 21, 26, 34, 39, 47];
