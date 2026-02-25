@@ -3,7 +3,6 @@ import type { Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import * as fs from "fs";
 import * as path from "path";
-import { createProxyMiddleware } from "http-proxy-middleware";
 
 const app = express();
 const log = console.log;
@@ -162,12 +161,10 @@ function serveLandingPage({
 }
 
 function configureExpoAndLanding(app: express.Application) {
-  log("Serving static Expo files with dynamic manifest routing");
+  log("Serving static Expo web build from dist/");
 
   app.use((req: Request, res: Response, next: NextFunction) => {
-    if (req.path.startsWith("/api")) {
-      return next();
-    }
+    if (req.path.startsWith("/api")) return next();
 
     const platform = req.header("expo-platform");
     if (platform && (platform === "ios" || platform === "android")) {
@@ -177,25 +174,19 @@ function configureExpoAndLanding(app: express.Application) {
     next();
   });
 
-  const metroProxy = createProxyMiddleware({
-    target: "http://localhost:19006",
-    changeOrigin: true,
-    ws: true,
-    on: {
-      error: (_err: Error, _req: Request, res: Response) => {
-        if (res && !res.headersSent && typeof (res as Response).status === "function") {
-          (res as Response).status(502).send("Metro bundler is starting up, please wait and refresh...");
-        }
-      },
-    },
-  });
+  const distPath = path.resolve(process.cwd(), "dist");
+  app.use(express.static(distPath));
 
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (req.path.startsWith("/api")) return next();
-    return (metroProxy as express.RequestHandler)(req, res, next);
+    const indexPath = path.join(distPath, "index.html");
+    if (fs.existsSync(indexPath)) {
+      return res.sendFile(indexPath);
+    }
+    next();
   });
 
-  log("Expo routing: Proxying web requests to Metro on port 19006");
+  log("Expo routing: Serving static build from dist/");
 }
 
 function setupErrorHandler(app: express.Application) {

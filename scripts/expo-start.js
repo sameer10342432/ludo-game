@@ -61,7 +61,7 @@ server.listen(HEALTH_PORT, '0.0.0.0', () => {
   console.log(`Health + proxy server ready on port ${HEALTH_PORT} -> Metro on ${METRO_PORT}`);
 });
 
-const metro = spawn('npx', ['expo', 'start', '--localhost', '--port', String(METRO_PORT), '--clear'], {
+const metro = spawn('npx', ['expo', 'start', '--localhost', '--port', String(METRO_PORT)], {
   env,
   stdio: 'inherit',
   cwd: process.cwd(),
