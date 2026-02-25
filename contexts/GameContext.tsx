@@ -198,7 +198,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
       setTimeout(() => {
         advanceTurn(updatedPlayers, playerIdx, dice, killed, currentSettings, newSixes);
-      }, 400);
+      }, 1100);
     }, 500);
   }, [advanceTurn]);
 
@@ -284,7 +284,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
     setTimeout(() => {
       advanceTurn(updatedPlayers, currentPlayerIndex, diceValue, killed, settings, consecutiveSixes);
-    }, 300);
+    }, 1100);
   }, [gamePhase, movableTokenIds, diceValue, players, currentPlayerIndex, settings, consecutiveSixes, advanceTurn]);
 
   const resetGame = useCallback(() => {
