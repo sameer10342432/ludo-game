@@ -69,7 +69,7 @@ export default function ProfileScreen() {
 
   return (
     <LinearGradient
-      colors={[Colors.background, '#0E0E2A', Colors.backgroundLight]}
+      colors={[Colors.bg1, Colors.bg2, Colors.bg3]}
       style={styles.container}
     >
       <View style={[styles.header, { paddingTop: insets.top + webTopInset + 12 }]}>
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: Colors.surface,
+    backgroundColor: 'rgba(255,255,255,0.10)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   },
   profileCard: {
     alignItems: 'center',
-    backgroundColor: Colors.surface,
+    backgroundColor: 'rgba(255,255,255,0.10)',
     borderRadius: 20,
     paddingVertical: 28,
     paddingHorizontal: 24,
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontFamily: 'Outfit_600SemiBold',
     color: Colors.white,
-    backgroundColor: Colors.surfaceLight,
+    backgroundColor: 'rgba(255,255,255,0.10)',
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 10,
@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: Colors.surfaceLight,
+    backgroundColor: 'rgba(255,255,255,0.10)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 6,
     borderRadius: 3,
-    backgroundColor: Colors.surfaceLight,
+    backgroundColor: 'rgba(255,255,255,0.10)',
     overflow: 'hidden',
   },
   xpBarFill: {
@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    backgroundColor: Colors.surface,
+    backgroundColor: 'rgba(255,255,255,0.10)',
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderRadius: 16,
@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
   statCard: {
     width: '48%',
     flexGrow: 1,
-    backgroundColor: Colors.surface,
+    backgroundColor: 'rgba(255,255,255,0.10)',
     borderRadius: 14,
     padding: 14,
     alignItems: 'center',

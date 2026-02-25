@@ -81,7 +81,7 @@ export default function GameScreen() {
 
   if (players.length === 0) {
     return (
-      <View style={[styles.container, { backgroundColor: Colors.background }]}>
+      <View style={[styles.container, { backgroundColor: Colors.bg1 }]}>
         <Text style={styles.errorText}>No game in progress</Text>
         <Pressable onPress={() => router.replace('/')} style={styles.errorBtn}>
           <Text style={styles.errorBtnText}>Go Home</Text>
@@ -92,7 +92,7 @@ export default function GameScreen() {
 
   return (
     <LinearGradient
-      colors={[Colors.background, '#0E0E2A', Colors.backgroundLight]}
+      colors={[Colors.bg1, Colors.bg2, Colors.bg3]}
       style={styles.container}
     >
       <View style={[styles.topBar, { paddingTop: insets.top + webTopInset + 8 }]}>
@@ -174,7 +174,7 @@ export default function GameScreen() {
           <Pressable style={StyleSheet.absoluteFill} onPress={() => {}} />
           <Animated.View entering={FadeInUp.delay(200)} style={styles.winnerCard}>
             <LinearGradient
-              colors={[Colors.surface, Colors.background]}
+              colors={[Colors.bg2, Colors.bg1]}
               style={styles.winnerGradient}
             >
               <MaterialCommunityIcons name="crown" size={56} color={Colors.gold} />
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: Colors.surface,
+    backgroundColor: 'rgba(255,255,255,0.15)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -243,12 +243,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: Colors.surface,
+    backgroundColor: 'rgba(0,0,0,0.30)',
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: Colors.whiteAlpha2,
+    borderColor: 'rgba(255,255,255,0.18)',
   },
   turnDot: {
     width: 10,
@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 6,
     borderRadius: 20,
-    backgroundColor: `${Colors.surface}80`,
+    backgroundColor: 'rgba(0,0,0,0.30)',
   },
   rollText: {
     fontSize: 13,
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingHorizontal: 24,
     paddingVertical: 12,
-    backgroundColor: Colors.surface,
+    backgroundColor: 'rgba(255,255,255,0.15)',
     borderRadius: 12,
     alignSelf: 'center',
   },
@@ -388,7 +388,7 @@ const styles = StyleSheet.create({
   winnerBtnText: {
     fontSize: 16,
     fontFamily: 'Outfit_700Bold',
-    color: Colors.background,
+    color: Colors.bg1,
   },
   homeBtn: {
     flexDirection: 'row',

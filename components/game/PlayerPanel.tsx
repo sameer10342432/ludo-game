@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import Colors from '@/constants/colors';
 import { PlayerData, PLAYER_COLOR_VALUES, TOKENS_PER_PLAYER } from '@/constants/board';
 
@@ -19,47 +19,48 @@ export default function PlayerPanel({ player, isActive, compact }: PlayerPanelPr
   return (
     <View style={[
       styles.container,
-      { borderColor: isActive ? c.main : 'transparent' },
-      isActive && { backgroundColor: `${c.main}15` },
+      { borderColor: c.main },
+      isActive && styles.activeContainer,
     ]}>
-      <View style={[styles.colorDot, { backgroundColor: c.main }]}>
-        {isActive && (
-          <View style={[styles.activePulse, { borderColor: c.light }]} />
-        )}
+      <View style={[styles.avatar, { backgroundColor: c.main }]}>
+        {player.isAI
+          ? <MaterialCommunityIcons name="robot" size={14} color="#FFF" />
+          : <Ionicons name="person" size={14} color="#FFF" />
+        }
+        {isActive && <View style={[styles.activeBadge, { backgroundColor: c.light }]} />}
       </View>
+
       <View style={styles.info}>
-        <Text style={[styles.name, isActive && { color: Colors.white }]} numberOfLines={1}>
+        <Text style={[styles.name, isActive && styles.activeName]} numberOfLines={1}>
           {player.name}
-          {player.isAI && (
-            <Text style={styles.aiTag}> AI</Text>
-          )}
         </Text>
-        {!compact && (
-          <View style={styles.tokenRow}>
-            {Array.from({ length: TOKENS_PER_PLAYER }).map((_, i) => {
-              let status: 'home' | 'active' | 'finished' = 'home';
-              if (i < finishedCount) status = 'finished';
-              else if (i < finishedCount + activeCount) status = 'active';
-              return (
-                <View
-                  key={i}
-                  style={[
-                    styles.miniToken,
-                    {
-                      backgroundColor: status === 'finished' ? Colors.gold
-                        : status === 'active' ? c.main
-                        : `${c.main}40`,
-                    },
-                  ]}
-                />
-              );
-            })}
-          </View>
-        )}
+        <View style={styles.tokenRow}>
+          {Array.from({ length: TOKENS_PER_PLAYER }).map((_, i) => {
+            let status: 'home' | 'active' | 'finished' = 'home';
+            if (i < finishedCount) status = 'finished';
+            else if (i < finishedCount + activeCount) status = 'active';
+            return (
+              <View
+                key={i}
+                style={[
+                  styles.miniToken,
+                  {
+                    backgroundColor:
+                      status === 'finished' ? Colors.gold
+                      : status === 'active' ? c.main
+                      : 'rgba(255,255,255,0.15)',
+                    borderColor: status === 'home' ? 'rgba(255,255,255,0.2)' : 'transparent',
+                  },
+                ]}
+              />
+            );
+          })}
+        </View>
       </View>
+
       {finishedCount > 0 && (
         <View style={styles.finishedBadge}>
-          <MaterialCommunityIcons name="crown" size={12} color={Colors.gold} />
+          <MaterialCommunityIcons name="crown" size={11} color={Colors.gold} />
           <Text style={styles.finishedText}>{finishedCount}</Text>
         </View>
       )}
@@ -73,48 +74,55 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 10,
     paddingVertical: 8,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: 'transparent',
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.15)',
     gap: 8,
-    minWidth: 100,
-  },
-  colorDot: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-  },
-  activePulse: {
-    position: 'absolute',
-    top: -3,
-    left: -3,
-    right: -3,
-    bottom: -3,
-    borderRadius: 10,
-    borderWidth: 2,
-  },
-  info: {
     flex: 1,
-    gap: 3,
+    backgroundColor: 'rgba(0,0,0,0.25)',
   },
-  name: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: Colors.textSecondary,
+  activeContainer: {
+    backgroundColor: 'rgba(255,255,255,0.12)',
   },
-  aiTag: {
-    fontSize: 10,
-    color: Colors.textMuted,
-    fontWeight: '400',
+  avatar: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
   },
-  tokenRow: {
-    flexDirection: 'row',
-    gap: 4,
-  },
-  miniToken: {
+  activeBadge: {
+    position: 'absolute',
+    bottom: -2,
+    right: -2,
     width: 8,
     height: 8,
     borderRadius: 4,
+    borderWidth: 1.5,
+    borderColor: '#FFF',
+  },
+  info: {
+    flex: 1,
+    gap: 4,
+  },
+  name: {
+    fontSize: 12,
+    fontFamily: 'Outfit_600SemiBold',
+    color: 'rgba(255,255,255,0.70)',
+  },
+  activeName: {
+    color: '#FFFFFF',
+  },
+  tokenRow: {
+    flexDirection: 'row',
+    gap: 3,
+  },
+  miniToken: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    borderWidth: 1,
   },
   finishedBadge: {
     flexDirection: 'row',
@@ -123,7 +131,7 @@ const styles = StyleSheet.create({
   },
   finishedText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: 'Outfit_700Bold',
     color: Colors.gold,
   },
 });

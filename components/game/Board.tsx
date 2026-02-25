@@ -59,7 +59,7 @@ function HomeBase({ color, startX, startY }: { color: PlayerColor; startX: numbe
         y={y + innerPad}
         width={innerSize}
         height={innerSize}
-        fill="#F5F0E8"
+        fill="#FFFFFF"
         rx={CELL_SIZE * 0.2}
       />
       {HOME_POSITIONS[color].map((pos, i) => (
@@ -104,7 +104,7 @@ function PathCells() {
       {MAIN_PATH.map((pos, i) => {
         const isSafe = SAFE_POSITIONS.includes(i);
         const isStart = Object.values(START_POSITIONS).includes(i);
-        let fillColor = '#F5F0E8';
+        let fillColor = '#FFFFFF';
 
         if (isStart) {
           if (i === START_POSITIONS.red) fillColor = PLAYER_COLOR_VALUES.red.light;
@@ -171,8 +171,8 @@ function CenterTriangles() {
         y={(7 - 1.5) * CELL_SIZE}
         width={3 * CELL_SIZE}
         height={3 * CELL_SIZE}
-        fill="#1A1A3A"
-        rx={2}
+        fill="#FFFFFF"
+        rx={4}
       />
       {triangles.map((t, i) => (
         <Polygon key={`tri-${i}`} points={t.points} fill={t.color} opacity={0.9} />
@@ -251,7 +251,8 @@ export default function Board({ players, movableTokenIds, onTokenPress, currentP
   return (
     <View style={styles.container}>
       <Svg width={BOARD_WIDTH} height={BOARD_WIDTH} viewBox={`0 0 ${BOARD_SIZE * CELL_SIZE} ${BOARD_SIZE * CELL_SIZE}`}>
-        <Rect x={0} y={0} width={BOARD_SIZE * CELL_SIZE} height={BOARD_SIZE * CELL_SIZE} fill="#E8DFD0" rx={8} />
+        <Rect x={0} y={0} width={BOARD_SIZE * CELL_SIZE} height={BOARD_SIZE * CELL_SIZE} fill="#FFFFFF" rx={8} />
+      <Rect x={0} y={0} width={BOARD_SIZE * CELL_SIZE} height={BOARD_SIZE * CELL_SIZE} fill="none" stroke="#CCCCCC" strokeWidth={1} rx={8} />
 
         <HomeBase color="green" startX={0} startY={0} />
         <HomeBase color="yellow" startX={9} startY={0} />

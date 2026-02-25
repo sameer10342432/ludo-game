@@ -46,7 +46,7 @@ export default function SetupScreen() {
 
   return (
     <LinearGradient
-      colors={[Colors.background, '#0E0E2A', Colors.backgroundLight]}
+      colors={[Colors.bg1, Colors.bg2, Colors.bg3]}
       style={styles.container}
     >
       <View style={[styles.header, { paddingTop: insets.top + webTopInset + 12 }]}>
@@ -180,7 +180,7 @@ export default function SetupScreen() {
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
           >
-            <MaterialCommunityIcons name="dice-multiple" size={22} color={Colors.background} />
+            <MaterialCommunityIcons name="dice-multiple" size={22} color={Colors.bg1} />
             <Text style={styles.startText}>Start Game</Text>
           </LinearGradient>
         </Pressable>
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: Colors.surface,
+    backgroundColor: 'rgba(255,255,255,0.15)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -239,14 +239,14 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 14,
     borderRadius: 14,
-    backgroundColor: Colors.surface,
+    backgroundColor: 'rgba(255,255,255,0.10)',
     alignItems: 'center',
     borderWidth: 1.5,
     borderColor: 'transparent',
   },
   optionBtnActive: {
     borderColor: Colors.gold,
-    backgroundColor: `${Colors.gold}15`,
+    backgroundColor: 'rgba(255,215,0,0.15)',
   },
   optionText: {
     fontSize: 20,
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 14,
     borderRadius: 14,
-    backgroundColor: Colors.surface,
+    backgroundColor: 'rgba(255,255,255,0.10)',
     alignItems: 'center',
     gap: 6,
     borderWidth: 1.5,
@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
   },
   difficultyBtnActive: {
     borderColor: Colors.gold,
-    backgroundColor: `${Colors.gold}15`,
+    backgroundColor: 'rgba(255,215,0,0.15)',
   },
   difficultyText: {
     fontSize: 13,
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: Colors.surface,
+    backgroundColor: 'rgba(255,255,255,0.10)',
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderRadius: 14,
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 28,
     borderRadius: 14,
-    backgroundColor: Colors.surfaceLight,
+    backgroundColor: 'rgba(255,255,255,0.20)',
     justifyContent: 'center',
     paddingHorizontal: 3,
   },
@@ -319,20 +319,20 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: Colors.textMuted,
+    backgroundColor: 'rgba(255,255,255,0.5)',
   },
   toggleKnobActive: {
     alignSelf: 'flex-end',
-    backgroundColor: Colors.background,
+    backgroundColor: '#1B0048',
   },
   playerPreview: {
     alignItems: 'center',
     gap: 12,
     paddingVertical: 16,
-    backgroundColor: Colors.surface,
+    backgroundColor: 'rgba(255,255,255,0.10)',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: Colors.whiteAlpha2,
+    borderColor: 'rgba(255,255,255,0.15)',
   },
   previewLabel: {
     fontSize: 12,
@@ -379,6 +379,6 @@ const styles = StyleSheet.create({
   startText: {
     fontSize: 18,
     fontFamily: 'Outfit_700Bold',
-    color: Colors.background,
+    color: Colors.bg1,
   },
 });

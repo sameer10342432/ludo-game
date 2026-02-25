@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { View, StyleSheet, Pressable, Platform } from 'react-native';
+import React, { useRef } from 'react';
+import { View, StyleSheet, Pressable, Platform, Text } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -7,10 +7,9 @@ import Animated, {
   withSequence,
   withSpring,
   Easing,
-  runOnJS,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import Svg, { Rect, Circle } from 'react-native-svg';
+import Svg, { Rect, Circle, Defs, LinearGradient as SvgGradient, Stop } from 'react-native-svg';
 import Colors from '@/constants/colors';
 
 interface DiceProps {
@@ -32,10 +31,18 @@ const DOT_PATTERNS: Record<number, { cx: number; cy: number }[]> = {
 function DiceFace({ value }: { value: number }) {
   const dots = DOT_PATTERNS[value] || [];
   return (
-    <Svg width={60} height={60} viewBox="0 0 60 60">
-      <Rect x={0} y={0} width={60} height={60} rx={10} fill={Colors.surface} stroke={Colors.gold} strokeWidth={2} />
+    <Svg width={70} height={70} viewBox="0 0 60 60">
+      <Defs>
+        <SvgGradient id="diceGrad" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#FFE94D" stopOpacity="1" />
+          <Stop offset="1" stopColor="#F39C12" stopOpacity="1" />
+        </SvgGradient>
+      </Defs>
+      <Rect x={1} y={1} width={58} height={58} rx={12} fill="url(#diceGrad)" />
+      <Rect x={1} y={1} width={58} height={28} rx={12} fill="#FFE94D" opacity={0.5} />
+      <Rect x={2} y={2} width={56} height={56} rx={11} fill="none" stroke="#FFF" strokeWidth={1.5} strokeOpacity={0.4} />
       {dots.map((dot, i) => (
-        <Circle key={i} cx={dot.cx} cy={dot.cy} r={5.5} fill={Colors.gold} />
+        <Circle key={i} cx={dot.cx} cy={dot.cy} r={6} fill="#C0392B" />
       ))}
     </Svg>
   );
@@ -52,57 +59,59 @@ export default function Dice({ value, onRoll, disabled, rolling }: DiceProps) {
 
   const handlePress = () => {
     if (disabled) return;
-
     if (Platform.OS !== 'web') {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     }
-
     scale.value = withSequence(
-      withTiming(0.85, { duration: 80 }),
-      withSpring(1.1, { damping: 4, stiffness: 200 }),
+      withTiming(0.8, { duration: 80 }),
+      withSpring(1.15, { damping: 4, stiffness: 200 }),
       withSpring(1, { damping: 8, stiffness: 150 }),
     );
-
     rotation.value = withSequence(
       withTiming(360, { duration: 300, easing: Easing.out(Easing.cubic) }),
       withTiming(720, { duration: 200, easing: Easing.out(Easing.cubic) }),
       withTiming(0, { duration: 0 }),
     );
-
     onRoll();
   };
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [
-      { scale: scale.value },
-      { rotateZ: `${rotation.value}deg` },
-    ],
+    transform: [{ scale: scale.value }, { rotateZ: `${rotation.value}deg` }],
   }));
 
   return (
     <Pressable onPress={handlePress} disabled={disabled} testID="dice-button">
-      <Animated.View style={[styles.diceContainer, animatedStyle, disabled && styles.disabled]}>
+      <Animated.View style={[styles.diceWrap, animatedStyle, disabled && styles.disabled]}>
         <DiceFace value={displayValue.current} />
+        {!disabled && (
+          <View style={styles.glowRing} />
+        )}
       </Animated.View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  diceContainer: {
-    width: 72,
-    height: 72,
+  diceWrap: {
+    width: 80,
+    height: 80,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 16,
-    backgroundColor: Colors.surfaceLight,
-    shadowColor: Colors.gold,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 6,
+    borderRadius: 18,
+    shadowColor: '#FFD700',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.7,
+    shadowRadius: 12,
+    elevation: 10,
+  },
+  glowRing: {
+    position: 'absolute',
+    inset: -4,
+    borderRadius: 22,
+    borderWidth: 2,
+    borderColor: 'rgba(255,215,0,0.5)',
   },
   disabled: {
-    opacity: 0.5,
+    opacity: 0.45,
   },
 });

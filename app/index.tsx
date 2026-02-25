@@ -6,11 +6,12 @@ import {
   Pressable,
   Dimensions,
   Platform,
+  ImageBackground,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons, MaterialCommunityIcons, Feather } from '@expo/vector-icons';
+import { MaterialCommunityIcons, FontAwesome5, Ionicons } from '@expo/vector-icons';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -19,8 +20,8 @@ import Animated, {
   withSequence,
   Easing,
   FadeIn,
-  FadeInUp,
   FadeInDown,
+  ZoomIn,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import Colors from '@/constants/colors';
@@ -28,31 +29,81 @@ import { getProfile, getStats, PlayerProfile, GameStats } from '@/lib/storage';
 
 const { width } = Dimensions.get('window');
 
+const MODES = [
+  {
+    id: 'ai',
+    label: 'vs AI',
+    icon: 'robot',
+    iconLib: 'MaterialCommunityIcons',
+    bg: ['#E84C3D', '#C0392B'] as [string, string],
+    border: '#FF6B5B',
+    shadow: '#E84C3D',
+  },
+  {
+    id: 'local',
+    label: '2 Player',
+    icon: 'people',
+    iconLib: 'Ionicons',
+    bg: ['#2980B9', '#1A5276'] as [string, string],
+    border: '#5DADE2',
+    shadow: '#2980B9',
+  },
+  {
+    id: 'local4',
+    label: '4 Player',
+    icon: 'users',
+    iconLib: 'FontAwesome5',
+    bg: ['#1DB954', '#117A38'] as [string, string],
+    border: '#4CD97B',
+    shadow: '#1DB954',
+  },
+  {
+    id: 'offline',
+    label: 'Offline',
+    icon: 'wifi-off',
+    iconLib: 'Feather',
+    bg: ['#F39C12', '#B7770D'] as [string, string],
+    border: '#FFD700',
+    shadow: '#F39C12',
+  },
+];
+
+function ModeIcon({ lib, name, size, color }: { lib: string; name: string; size: number; color: string }) {
+  if (lib === 'MaterialCommunityIcons') return <MaterialCommunityIcons name={name as any} size={size} color={color} />;
+  if (lib === 'FontAwesome5') return <FontAwesome5 name={name as any} size={size} color={color} />;
+  return <Ionicons name={name as any} size={size} color={color} />;
+}
+
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
   const [stats, setStats] = useState<GameStats | null>(null);
 
-  const diceGlow = useSharedValue(0.4);
-  const diceRotation = useSharedValue(0);
+  const star1Scale = useSharedValue(1);
+  const star2Scale = useSharedValue(1);
+  const titleGlow = useSharedValue(0.8);
+  const diceAnim = useSharedValue(0);
 
   useEffect(() => {
-    diceGlow.value = withRepeat(
+    star1Scale.value = withRepeat(
+      withSequence(withTiming(1.18, { duration: 900 }), withTiming(1, { duration: 900 })),
+      -1, true
+    );
+    star2Scale.value = withRepeat(
+      withSequence(withTiming(1, { duration: 700 }), withTiming(1.25, { duration: 700 })),
+      -1, true
+    );
+    titleGlow.value = withRepeat(
+      withSequence(withTiming(1, { duration: 1200 }), withTiming(0.7, { duration: 1200 })),
+      -1, true
+    );
+    diceAnim.value = withRepeat(
       withSequence(
-        withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.ease) }),
-        withTiming(0.4, { duration: 1500, easing: Easing.inOut(Easing.ease) }),
+        withTiming(-8, { duration: 800, easing: Easing.inOut(Easing.ease) }),
+        withTiming(8, { duration: 800, easing: Easing.inOut(Easing.ease) }),
       ),
-      -1,
-      true
+      -1, true
     );
-    diceRotation.value = withRepeat(
-      withTiming(360, { duration: 8000, easing: Easing.linear }),
-      -1,
-      false
-    );
-  }, []);
-
-  useEffect(() => {
     loadData();
   }, []);
 
@@ -62,109 +113,92 @@ export default function HomeScreen() {
     setStats(s);
   };
 
-  const glowStyle = useAnimatedStyle(() => ({
-    opacity: diceGlow.value,
-  }));
+  const star1Style = useAnimatedStyle(() => ({ transform: [{ scale: star1Scale.value }] }));
+  const star2Style = useAnimatedStyle(() => ({ transform: [{ scale: star2Scale.value }] }));
+  const titleStyle = useAnimatedStyle(() => ({ opacity: titleGlow.value }));
+  const diceStyle = useAnimatedStyle(() => ({ transform: [{ translateY: diceAnim.value }] }));
 
-  const rotStyle = useAnimatedStyle(() => ({
-    transform: [{ rotateZ: `${diceRotation.value}deg` }],
-  }));
-
-  const handlePlay = (mode: 'ai' | 'local') => {
-    if (Platform.OS !== 'web') {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    }
-    router.push({ pathname: '/setup', params: { mode } });
+  const handlePlay = (mode: string) => {
+    if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    if (mode === 'ai') router.push({ pathname: '/setup', params: { mode: 'ai' } });
+    else if (mode === 'local4') router.push({ pathname: '/setup', params: { mode: 'local', players: '4' } });
+    else router.push({ pathname: '/setup', params: { mode: 'local' } });
   };
 
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
   const webBottomInset = Platform.OS === 'web' ? 34 : 0;
 
   return (
-    <LinearGradient
-      colors={[Colors.background, '#0E0E2A', Colors.backgroundLight]}
-      style={styles.container}
-    >
-      <View style={[styles.content, { paddingTop: insets.top + webTopInset + 20, paddingBottom: insets.bottom + webBottomInset + 20 }]}>
-        <View style={styles.header}>
-          <Pressable
-            onPress={() => router.push('/profile')}
-            style={styles.profileBtn}
-          >
-            <View style={styles.avatarCircle}>
-              <Ionicons name="person" size={18} color={Colors.gold} />
-            </View>
+    <LinearGradient colors={[Colors.bg1, Colors.bg2, Colors.bg3]} style={styles.container}>
+      <View style={[styles.content, { paddingTop: insets.top + webTopInset + 8, paddingBottom: insets.bottom + webBottomInset + 16 }]}>
+
+        <View style={styles.topBar}>
+          <Pressable onPress={() => router.push('/profile')} style={styles.profileBtn}>
+            <LinearGradient colors={['#FFD700', '#F39C12']} style={styles.avatarCircle}>
+              <Ionicons name="person" size={18} color="#FFF" />
+            </LinearGradient>
             <View>
               <Text style={styles.greeting}>Welcome back</Text>
               <Text style={styles.playerName}>{profile?.name || 'Player'}</Text>
             </View>
           </Pressable>
-          <View style={styles.coinBadge}>
-            <MaterialCommunityIcons name="diamond-stone" size={16} color={Colors.goldLight} />
+          <LinearGradient colors={['#FFD700', '#F39C12']} style={styles.coinBadge}>
+            <MaterialCommunityIcons name="circle" size={14} color="#B7770D" />
             <Text style={styles.coinText}>{profile?.coins || 500}</Text>
-          </View>
+          </LinearGradient>
         </View>
 
         <View style={styles.heroSection}>
-          <Animated.View style={[styles.diceGlow, glowStyle]}>
-            <LinearGradient
-              colors={['transparent', `${Colors.gold}30`, 'transparent']}
-              style={styles.glowGradient}
-            />
+          <Animated.View style={[styles.starLeft, star1Style]}>
+            <Text style={styles.starEmoji}>⭐</Text>
+          </Animated.View>
+          <Animated.View style={[styles.starRight, star2Style]}>
+            <Text style={styles.starEmoji}>⭐</Text>
           </Animated.View>
 
-          <Animated.View style={rotStyle}>
-            <View style={styles.heroIcon}>
-              <MaterialCommunityIcons name="dice-multiple" size={64} color={Colors.gold} />
+          <Animated.View style={diceStyle}>
+            <View style={styles.diceRow}>
+              <View style={[styles.diceBox, { backgroundColor: '#E84C3D' }]}>
+                <MaterialCommunityIcons name="dice-5" size={38} color="#FFF" />
+              </View>
+              <View style={[styles.diceBox, { backgroundColor: '#FFD700' }]}>
+                <MaterialCommunityIcons name="dice-3" size={38} color="#FFF" />
+              </View>
             </View>
           </Animated.View>
 
-          <Text style={styles.title}>DICE ROYALE</Text>
-          <Text style={styles.subtitle}>Roll. Move. Conquer.</Text>
+          <View style={styles.titleWrap}>
+            <Text style={styles.titleLudo}>LUDO</Text>
+            <View style={styles.titleStarRow}>
+              <View style={styles.titleStar}><Text style={styles.titleStarText}>★</Text></View>
+              <Text style={styles.titleRoyale}>ROYALE</Text>
+              <View style={styles.titleStar}><Text style={styles.titleStarText}>★</Text></View>
+            </View>
+            <LinearGradient colors={['#C0392B', '#8E1010']} style={styles.bannerWrap}>
+              <Text style={styles.bannerText}>★  BEST LUDO GAME  ★</Text>
+            </LinearGradient>
+          </View>
         </View>
 
-        <Animated.View entering={FadeInUp.delay(200).duration(400)} style={styles.modesSection}>
-          <Pressable
-            onPress={() => handlePlay('ai')}
-            style={({ pressed }) => [styles.modeCard, pressed && styles.pressed]}
-          >
-            <LinearGradient
-              colors={[`${Colors.player.red}20`, `${Colors.player.red}08`]}
-              style={styles.modeGradient}
+        <Animated.View entering={FadeInDown.delay(100).duration(400)} style={styles.modesGrid}>
+          {MODES.map((m) => (
+            <Pressable
+              key={m.id}
+              onPress={() => handlePlay(m.id)}
+              style={({ pressed }) => [styles.modeCardWrap, pressed && { opacity: 0.85, transform: [{ scale: 0.95 }] }]}
             >
-              <View style={styles.modeIconWrap}>
-                <MaterialCommunityIcons name="robot" size={28} color={Colors.player.redLight} />
-              </View>
-              <View style={styles.modeInfo}>
-                <Text style={styles.modeTitle}>vs AI</Text>
-                <Text style={styles.modeDesc}>Challenge smart bots</Text>
-              </View>
-              <Feather name="chevron-right" size={20} color={Colors.textMuted} />
-            </LinearGradient>
-          </Pressable>
-
-          <Pressable
-            onPress={() => handlePlay('local')}
-            style={({ pressed }) => [styles.modeCard, pressed && styles.pressed]}
-          >
-            <LinearGradient
-              colors={[`${Colors.player.blue}20`, `${Colors.player.blue}08`]}
-              style={styles.modeGradient}
-            >
-              <View style={styles.modeIconWrap}>
-                <Ionicons name="people" size={28} color={Colors.player.blueLight} />
-              </View>
-              <View style={styles.modeInfo}>
-                <Text style={styles.modeTitle}>Local Play</Text>
-                <Text style={styles.modeDesc}>Pass & play with friends</Text>
-              </View>
-              <Feather name="chevron-right" size={20} color={Colors.textMuted} />
-            </LinearGradient>
-          </Pressable>
+              <LinearGradient colors={m.bg} style={[styles.modeCard, { borderColor: m.border, shadowColor: m.shadow }]}>
+                <View style={styles.modeIconCircle}>
+                  <ModeIcon lib={m.iconLib} name={m.icon} size={30} color="#FFF" />
+                </View>
+                <Text style={styles.modeLabel}>{m.label}</Text>
+              </LinearGradient>
+            </Pressable>
+          ))}
         </Animated.View>
 
         {stats && stats.gamesPlayed > 0 && (
-          <Animated.View entering={FadeInDown.delay(400).duration(400)} style={styles.statsRow}>
+          <Animated.View entering={FadeInDown.delay(200).duration(400)} style={styles.statsRow}>
             <View style={styles.statItem}>
               <Text style={styles.statValue}>{stats.gamesPlayed}</Text>
               <Text style={styles.statLabel}>Played</Text>
@@ -177,36 +211,35 @@ export default function HomeScreen() {
             <View style={styles.statDivider} />
             <View style={styles.statItem}>
               <Text style={styles.statValue}>
-                {stats.gamesPlayed > 0 ? Math.round((stats.gamesWon / stats.gamesPlayed) * 100) : 0}%
+                {Math.round((stats.gamesWon / stats.gamesPlayed) * 100)}%
               </Text>
               <Text style={styles.statLabel}>Win Rate</Text>
             </View>
           </Animated.View>
         )}
 
-        <View style={styles.footer}>
-          <Pressable onPress={() => router.push('/profile')} style={styles.footerBtn}>
-            <Ionicons name="stats-chart" size={20} color={Colors.textMuted} />
-            <Text style={styles.footerBtnText}>Stats</Text>
-          </Pressable>
-        </View>
+        <Pressable onPress={() => router.push('/profile')} style={styles.profileLink}>
+          <Ionicons name="stats-chart" size={16} color={Colors.goldLight} />
+          <Text style={styles.profileLinkText}>My Profile & Stats</Text>
+          <Ionicons name="chevron-forward" size={16} color={Colors.goldLight} />
+        </Pressable>
+
       </View>
     </LinearGradient>
   );
 }
 
+const CARD_SIZE = (width - 48 - 12) / 2;
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    flex: 1,
-    paddingHorizontal: 24,
-  },
-  header: {
+  container: { flex: 1 },
+  content: { flex: 1, paddingHorizontal: 20 },
+
+  topBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: 8,
   },
   profileBtn: {
     flexDirection: 'row',
@@ -217,19 +250,16 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: Colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: Colors.goldDark,
   },
   greeting: {
-    fontSize: 12,
+    fontSize: 11,
     color: Colors.textMuted,
     fontFamily: 'Outfit_400Regular',
   },
   playerName: {
-    fontSize: 16,
+    fontSize: 15,
     fontFamily: 'Outfit_600SemiBold',
     color: Colors.white,
   },
@@ -237,117 +267,147 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: Colors.surface,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: 20,
-    borderWidth: 1,
-    borderColor: `${Colors.gold}30`,
   },
   coinText: {
     fontSize: 14,
-    fontFamily: 'Outfit_600SemiBold',
-    color: Colors.goldLight,
+    fontFamily: 'Outfit_700Bold',
+    color: '#FFF',
   },
+
   heroSection: {
     alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    minHeight: 200,
-    gap: 8,
+    paddingVertical: 12,
+    position: 'relative',
   },
-  diceGlow: {
+  starLeft: {
     position: 'absolute',
-    width: 200,
-    height: 200,
-    borderRadius: 100,
+    left: 0,
+    top: 30,
   },
-  glowGradient: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 100,
+  starRight: {
+    position: 'absolute',
+    right: 0,
+    top: 20,
   },
-  heroIcon: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: `${Colors.gold}15`,
+  starEmoji: {
+    fontSize: 30,
+  },
+  diceRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 14,
+  },
+  diceBox: {
+    width: 58,
+    height: 58,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: `${Colors.gold}30`,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.5,
+    shadowRadius: 8,
+    elevation: 8,
   },
-  title: {
-    fontSize: 36,
+
+  titleWrap: { alignItems: 'center', gap: 4 },
+  titleLudo: {
+    fontSize: 52,
     fontFamily: 'Outfit_700Bold',
-    color: Colors.gold,
-    letterSpacing: 4,
+    color: '#FFD700',
+    letterSpacing: 6,
+    textShadowColor: '#FF6B00',
+    textShadowOffset: { width: 2, height: 2 },
+    textShadowRadius: 0,
   },
-  subtitle: {
-    fontSize: 14,
-    fontFamily: 'Outfit_400Regular',
-    color: Colors.textSecondary,
-    letterSpacing: 2,
-  },
-  modesSection: {
-    gap: 12,
-    marginBottom: 24,
-  },
-  modeCard: {
-    borderRadius: 16,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: Colors.whiteAlpha2,
-  },
-  pressed: {
-    opacity: 0.8,
-    transform: [{ scale: 0.98 }],
-  },
-  modeGradient: {
+  titleStarRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
-    gap: 14,
+    gap: 8,
+    marginTop: -6,
   },
-  modeIconWrap: {
-    width: 48,
-    height: 48,
+  titleStar: {
+    width: 28,
+    height: 28,
     borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: '#FFD700',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  modeInfo: {
-    flex: 1,
+  titleStarText: { fontSize: 16, color: '#FFF' },
+  titleRoyale: {
+    fontSize: 26,
+    fontFamily: 'Outfit_700Bold',
+    color: '#FFF',
+    letterSpacing: 4,
   },
-  modeTitle: {
-    fontSize: 17,
+  bannerWrap: {
+    marginTop: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+  bannerText: {
+    fontSize: 12,
     fontFamily: 'Outfit_600SemiBold',
-    color: Colors.white,
+    color: '#FFD700',
+    letterSpacing: 2,
   },
-  modeDesc: {
-    fontSize: 13,
-    fontFamily: 'Outfit_400Regular',
-    color: Colors.textSecondary,
-    marginTop: 2,
+
+  modesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    justifyContent: 'center',
+    marginTop: 20,
+    marginBottom: 16,
   },
+  modeCardWrap: {
+    width: CARD_SIZE,
+  },
+  modeCard: {
+    borderRadius: 20,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 20,
+    gap: 10,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.5,
+    shadowRadius: 10,
+    elevation: 8,
+  },
+  modeIconCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: 'rgba(255,255,255,0.20)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modeLabel: {
+    fontSize: 15,
+    fontFamily: 'Outfit_700Bold',
+    color: '#FFF',
+    letterSpacing: 0.5,
+  },
+
   statsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.surface,
+    backgroundColor: 'rgba(0,0,0,0.30)',
     borderRadius: 16,
-    paddingVertical: 16,
+    paddingVertical: 14,
     paddingHorizontal: 20,
-    marginBottom: 20,
+    marginBottom: 14,
     borderWidth: 1,
-    borderColor: Colors.whiteAlpha2,
+    borderColor: 'rgba(255,255,255,0.12)',
   },
-  statItem: {
-    flex: 1,
-    alignItems: 'center',
-  },
+  statItem: { flex: 1, alignItems: 'center' },
   statValue: {
     fontSize: 22,
     fontFamily: 'Outfit_700Bold',
@@ -361,26 +421,20 @@ const styles = StyleSheet.create({
   },
   statDivider: {
     width: 1,
-    height: 30,
-    backgroundColor: Colors.whiteAlpha2,
+    height: 28,
+    backgroundColor: 'rgba(255,255,255,0.15)',
   },
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 24,
-  },
-  footerBtn: {
+
+  profileLink: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
-    paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 12,
-    backgroundColor: Colors.surface,
   },
-  footerBtnText: {
+  profileLinkText: {
     fontSize: 13,
     fontFamily: 'Outfit_500Medium',
-    color: Colors.textMuted,
+    color: Colors.goldLight,
   },
 });
