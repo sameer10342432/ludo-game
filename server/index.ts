@@ -178,7 +178,7 @@ function configureExpoAndLanding(app: express.Application) {
   });
 
   const metroProxy = createProxyMiddleware({
-    target: "http://localhost:8081",
+    target: "http://localhost:19006",
     changeOrigin: true,
     ws: true,
     on: {
@@ -195,7 +195,7 @@ function configureExpoAndLanding(app: express.Application) {
     return (metroProxy as express.RequestHandler)(req, res, next);
   });
 
-  log("Expo routing: Proxying web requests to Metro on port 8081");
+  log("Expo routing: Proxying web requests to Metro on port 19006");
 }
 
 function setupErrorHandler(app: express.Application) {
