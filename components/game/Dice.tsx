@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { View, StyleSheet, Pressable, Platform } from 'react-native';
+import Colors from '@/constants/colors';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -10,7 +11,6 @@ import Animated, {
   withDelay,
   cancelAnimation,
   Easing,
-  interpolate,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import Svg, { Rect, Circle, Defs, LinearGradient, Stop, RadialGradient } from 'react-native-svg';
@@ -28,49 +28,47 @@ function DieFace({
   value,
   size = 64,
   active = true,
+  isSix = false,
 }: {
   value: number;
   size?: number;
   active?: boolean;
+  isSix?: boolean;
 }) {
   const dots = DOT_POSITIONS[value] ?? DOT_POSITIONS[1];
-  const s = size / 60;
   return (
     <Svg width={size} height={size} viewBox="0 0 60 60">
       <Defs>
         <LinearGradient id="diceBody" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0%" stopColor={active ? '#2D1B6B' : '#1A1A2E'} />
-          <Stop offset="100%" stopColor={active ? '#130A40' : '#0D0D1C'} />
+          <Stop offset="0%" stopColor={isSix ? '#3D2200' : active ? '#2D1B6B' : '#1A1A2E'} />
+          <Stop offset="100%" stopColor={isSix ? '#1A0E00' : active ? '#130A40' : '#0D0D1C'} />
         </LinearGradient>
         <LinearGradient id="topShine" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0%" stopColor="rgba(255,255,255,0.28)" />
           <Stop offset="100%" stopColor="rgba(255,255,255,0)" />
         </LinearGradient>
         <RadialGradient id="dotGlow" cx="50%" cy="35%" r="65%">
-          <Stop offset="0%" stopColor="#FFFFFF" />
-          <Stop offset="100%" stopColor="rgba(220,220,255,0.9)" />
+          <Stop offset="0%" stopColor={isSix ? '#FFE066' : '#FFFFFF'} />
+          <Stop offset="100%" stopColor={isSix ? 'rgba(255,200,0,0.9)' : 'rgba(220,220,255,0.9)'} />
         </RadialGradient>
       </Defs>
-
-      {/* Shadow layer */}
       <Rect x={3} y={5} width={56} height={56} rx={11} fill="rgba(0,0,0,0.35)" />
-      {/* Body */}
       <Rect x={1} y={1} width={58} height={58} rx={11} fill="url(#diceBody)" />
-      {/* Border glow */}
       <Rect x={1} y={1} width={58} height={58} rx={11} fill="none"
-        stroke={active ? 'rgba(180,140,255,0.6)' : 'rgba(255,255,255,0.12)'} strokeWidth={2} />
-      {/* Top shine strip */}
+        stroke={isSix ? 'rgba(255,215,0,0.9)' : active ? 'rgba(180,140,255,0.6)' : 'rgba(255,255,255,0.12)'}
+        strokeWidth={isSix ? 3 : 2} />
+      {isSix && (
+        <Rect x={3} y={3} width={54} height={54} rx={9} fill="none"
+          stroke="rgba(255,215,0,0.3)" strokeWidth={1.5} />
+      )}
       <Rect x={4} y={3} width={52} height={22} rx={9} fill="url(#topShine)" />
-      {/* Left edge highlight */}
       <Rect x={3} y={3} width={3} height={54} rx={2} fill="rgba(255,255,255,0.1)" />
-      {/* Dots */}
       {dots.map((d, i) => (
         <Circle key={i} cx={d.cx} cy={d.cy} r={6.2} fill="url(#dotGlow)" />
       ))}
-      {/* Dot inner gloss */}
       {dots.map((d, i) => (
         <Circle key={`g-${i}`} cx={d.cx - 1.5} cy={d.cy - 2} r={2.2}
-          fill="rgba(255,255,255,0.55)" />
+          fill={isSix ? 'rgba(255,255,200,0.7)' : 'rgba(255,255,255,0.55)'} />
       ))}
     </Svg>
   );
@@ -331,6 +329,22 @@ export default function Dice({ value, onRoll, disabled }: DiceProps) {
     };
   }, []);
 
+  const sixGlow = useSharedValue(0);
+
+  useEffect(() => {
+    if (!isRolling && faceValue === 6) {
+      sixGlow.value = withRepeat(
+        withSequence(
+          withTiming(1, { duration: 350 }),
+          withTiming(0.4, { duration: 350 }),
+        ), 6, false
+      );
+    } else if (isRolling) {
+      cancelAnimation(sixGlow);
+      sixGlow.value = 0;
+    }
+  }, [faceValue, isRolling]);
+
   const diceStyle = useAnimatedStyle(() => ({
     transform: [
       { perspective: 600 },
@@ -350,6 +364,11 @@ export default function Dice({ value, onRoll, disabled }: DiceProps) {
     opacity: glowOp.value,
   }));
 
+  const sixGlowStyle = useAnimatedStyle(() => ({
+    opacity: sixGlow.value,
+    transform: [{ scale: 1 + sixGlow.value * 0.08 }],
+  }));
+
   return (
     <Pressable
       onPress={handlePress}
@@ -362,8 +381,11 @@ export default function Dice({ value, onRoll, disabled }: DiceProps) {
 
         <Animated.View style={[styles.glowRing, glowStyle]} pointerEvents="none" />
 
+        {/* Gold six ring */}
+        <Animated.View style={[styles.sixRing, sixGlowStyle]} pointerEvents="none" />
+
         <Animated.View style={diceStyle}>
-          <DieFace value={faceValue} size={74} active={!disabled} />
+          <DieFace value={faceValue} size={74} active={!disabled} isSix={faceValue === 6 && !isRolling} />
         </Animated.View>
       </View>
     </Pressable>
@@ -418,5 +440,18 @@ const styles = StyleSheet.create({
     shadowOpacity: 1,
     shadowRadius: 8,
     elevation: 6,
+  },
+  sixRing: {
+    position: 'absolute',
+    width: 94,
+    height: 94,
+    borderRadius: 22,
+    borderWidth: 3,
+    borderColor: Colors.gold,
+    shadowColor: Colors.gold,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: 12,
   },
 });
