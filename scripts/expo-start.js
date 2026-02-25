@@ -1,9 +1,32 @@
 const { spawn } = require('child_process');
 const http = require('http');
 const httpProxy = require('http-proxy');
+const fs = require('fs');
+const path = require('path');
 
 const METRO_PORT = 19006;
 const HEALTH_PORT = 8081;
+
+function ensureExpoRouterAssets() {
+  const minimalPng = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64'
+  );
+  const assetsDir = path.join(process.cwd(), 'node_modules', 'expo-router', 'assets');
+  fs.mkdirSync(assetsDir, { recursive: true });
+  const assets = [
+    'arrow_down.png', 'error.png', 'file.png', 'forward.png',
+    'logotype.png', 'pkg.png', 'sitemap.png', 'unmatched.png',
+  ];
+  for (const asset of assets) {
+    const filePath = path.join(assetsDir, asset);
+    if (!fs.existsSync(filePath)) {
+      fs.writeFileSync(filePath, minimalPng);
+    }
+  }
+}
+
+ensureExpoRouterAssets();
 
 const env = {
   ...process.env,
@@ -38,7 +61,7 @@ server.listen(HEALTH_PORT, '0.0.0.0', () => {
   console.log(`Health + proxy server ready on port ${HEALTH_PORT} -> Metro on ${METRO_PORT}`);
 });
 
-const metro = spawn('npx', ['expo', 'start', '--localhost', '--port', String(METRO_PORT)], {
+const metro = spawn('npx', ['expo', 'start', '--localhost', '--port', String(METRO_PORT), '--clear'], {
   env,
   stdio: 'inherit',
   cwd: process.cwd(),
