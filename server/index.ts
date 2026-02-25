@@ -161,16 +161,10 @@ function serveLandingPage({
   res.status(200).send(html);
 }
 
-function isNativeExpoRequest(req: Request): boolean {
-  const platform = req.header("expo-platform");
-  if (platform === "ios" || platform === "android") return true;
-  if (req.path.endsWith(".bundle")) return true;
-  if (req.path.startsWith("/__metro") || req.path.startsWith("/symbolicate")) return true;
-  return false;
-}
-
 function configureExpoAndLanding(app: express.Application) {
-  log("Serving static web build + proxying native Expo requests to Metro");
+  log("Serving static web build + proxying Expo Go requests to Metro");
+
+  const distPath = path.resolve(process.cwd(), "dist");
 
   const metroProxy = createProxyMiddleware({
     target: "http://localhost:19006",
@@ -187,17 +181,39 @@ function configureExpoAndLanding(app: express.Application) {
 
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (req.path.startsWith("/api")) return next();
-    if (isNativeExpoRequest(req)) {
+
+    const platform = req.header("expo-platform");
+    const isNativeClient = platform === "ios" || platform === "android";
+
+    if (isNativeClient) {
       return (metroProxy as express.RequestHandler)(req, res, next);
     }
+
+    const staticFilePath = path.join(distPath, req.path);
+    const isStaticFile = req.path !== "/" && fs.existsSync(staticFilePath) && fs.statSync(staticFilePath).isFile();
+
+    if (!isStaticFile) {
+      const metroOnlyPaths = [
+        "/packager-status", "/symbolicate", "/open-stack-frame",
+        "/inspector", "/json", "/json/version", "/json/list"
+      ];
+      const isMetroPath = metroOnlyPaths.includes(req.path) ||
+        req.path.endsWith(".bundle") ||
+        req.path.endsWith(".map") ||
+        req.path.startsWith("/__") ||
+        req.path.startsWith("/assets/");
+
+      if (isMetroPath) {
+        return (metroProxy as express.RequestHandler)(req, res, next);
+      }
+    }
+
     next();
   });
 
-  const distPath = path.resolve(process.cwd(), "dist");
   app.use(express.static(distPath));
 
-  app.use((req: Request, res: Response, next: NextFunction) => {
-    if (req.path.startsWith("/api")) return next();
+  app.use((_req: Request, res: Response, next: NextFunction) => {
     const indexPath = path.join(distPath, "index.html");
     if (fs.existsSync(indexPath)) {
       return res.sendFile(indexPath);
@@ -205,7 +221,7 @@ function configureExpoAndLanding(app: express.Application) {
     next();
   });
 
-  log("Expo routing: static web from dist/, native requests -> Metro:19006");
+  log("Expo routing: static web from dist/, Metro paths -> Metro:19006");
 }
 
 function setupErrorHandler(app: express.Application) {
@@ -235,7 +251,7 @@ function setupErrorHandler(app: express.Application) {
   setupRequestLogging(app);
 
   app.get("/status", (_req, res) => {
-    res.status(200).send("ok");
+    res.status(200).send("packager-status:running");
   });
 
   configureExpoAndLanding(app);

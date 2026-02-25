@@ -3,7 +3,6 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { KeyboardProvider } from "react-native-keyboard-controller";
 import { StatusBar } from "expo-status-bar";
 import { useFonts, Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold } from "@expo-google-fonts/outfit";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -43,12 +42,10 @@ export default function RootLayout() {
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <GestureHandlerRootView style={{ flex: 1 }}>
-          <KeyboardProvider>
-            <GameProvider>
-              <StatusBar style="light" />
-              <RootLayoutNav />
-            </GameProvider>
-          </KeyboardProvider>
+          <GameProvider>
+            <StatusBar style="light" />
+            <RootLayoutNav />
+          </GameProvider>
         </GestureHandlerRootView>
       </QueryClientProvider>
     </ErrorBoundary>
