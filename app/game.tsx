@@ -394,7 +394,7 @@ export default function GameScreen() {
       {/* Toast layer */}
       {toast.message !== '' && (
         <View style={styles.toastLayer} pointerEvents="none">
-          <Toast {...toast} />
+          <Toast toastKey={toast.key} icon={toast.icon} message={toast.message} color={toast.color} />
         </View>
       )}
 

@@ -269,39 +269,59 @@ function AnimatedToken({
       x.value = finalX;
       y.value = finalY;
       scale.value = withSpring(1, { damping: 10, stiffness: 180 });
-      prevRef.current = token;
+      prevRef.current = { ...token };
       return;
     }
 
     const prev = prevRef.current;
-    prevRef.current = token;
-
-    if (!prev) return;
+    if (!prev) {
+      prevRef.current = { ...token };
+      return;
+    }
 
     const stateChanged = prev.state !== token.state;
     const stepsChanged = prev.stepsFromStart !== token.stepsFromStart;
 
+    prevRef.current = { ...token };
+
     if (!stateChanged && !stepsChanged) {
-      x.value = withTiming(finalX, { duration: 200, easing: Easing.out(Easing.cubic) });
-      y.value = withTiming(finalY, { duration: 200, easing: Easing.out(Easing.cubic) });
+      x.value = withTiming(finalX, { duration: 180, easing: Easing.out(Easing.cubic) });
+      y.value = withTiming(finalY, { duration: 180, easing: Easing.out(Easing.cubic) });
       return;
     }
 
     if (prev.state === 'active' && token.state === 'home') {
       scale.value = withSequence(
-        withTiming(1.4, { duration: 80 }),
-        withTiming(0, { duration: 150, easing: Easing.in(Easing.ease) }),
+        withTiming(1.5, { duration: 100 }),
+        withTiming(0, { duration: 180, easing: Easing.in(Easing.ease) }),
       );
       opacity.value = withSequence(
-        withTiming(1, { duration: 80 }),
-        withTiming(0, { duration: 150 }),
+        withTiming(1, { duration: 100 }),
+        withTiming(0, { duration: 180 }),
       );
       setTimeout(() => {
+        cancelAnimation(x);
+        cancelAnimation(y);
+        cancelAnimation(scale);
+        cancelAnimation(opacity);
         x.value = finalX;
         y.value = finalY;
-        scale.value = withSpring(1, { damping: 8, stiffness: 200 });
         opacity.value = withTiming(1, { duration: 200 });
-      }, 280);
+        scale.value = withSequence(
+          withTiming(0, { duration: 0 }),
+          withSpring(1, { damping: 8, stiffness: 200 }),
+        );
+      }, 320);
+      return;
+    }
+
+    if (prev.state === 'home' && token.state === 'active') {
+      scale.value = withSequence(
+        withTiming(1.5, { duration: 100, easing: Easing.out(Easing.ease) }),
+        withSpring(1, { damping: 6, stiffness: 200 }),
+      );
+      x.value = withTiming(finalX, { duration: 300, easing: Easing.out(Easing.cubic) });
+      y.value = withTiming(finalY, { duration: 300, easing: Easing.out(Easing.cubic) });
       return;
     }
 
@@ -317,42 +337,44 @@ function AnimatedToken({
     finalPath[finalPath.length - 1] = { x: finalX, y: finalY };
 
     type AnimVal = ReturnType<typeof withTiming>;
-    const xAnims: AnimVal[] = finalPath.map((p, i) =>
-      withDelay(i * STEP_MS, withTiming(p.x, { duration: Math.round(STEP_MS * 0.88), easing: Easing.inOut(Easing.cubic) }))
+
+    const xSteps: AnimVal[] = finalPath.map((p) =>
+      withTiming(p.x, { duration: STEP_MS, easing: Easing.inOut(Easing.cubic) })
     );
-    const yAnims: AnimVal[] = finalPath.map((p, i) =>
-      withDelay(i * STEP_MS, withTiming(p.y, { duration: Math.round(STEP_MS * 0.88), easing: Easing.inOut(Easing.cubic) }))
+    const ySteps: AnimVal[] = finalPath.map((p) =>
+      withTiming(p.y, { duration: STEP_MS, easing: Easing.inOut(Easing.cubic) })
     );
 
-    x.value = finalPath.length === 1
-      ? xAnims[0]
-      : withSequence(xAnims[0], ...xAnims.slice(1));
-    y.value = finalPath.length === 1
-      ? yAnims[0]
-      : withSequence(yAnims[0], ...yAnims.slice(1));
+    if (xSteps.length === 1) {
+      x.value = xSteps[0];
+      y.value = ySteps[0];
+    } else {
+      x.value = withSequence(xSteps[0], ...xSteps.slice(1));
+      y.value = withSequence(ySteps[0], ...ySteps.slice(1));
+    }
 
-    const landDelay = finalPath.length * STEP_MS;
+    const totalMs = finalPath.length * STEP_MS;
     scale.value = withDelay(
-      landDelay,
+      totalMs,
       withSequence(
-        withTiming(1.35, { duration: 90, easing: Easing.out(Easing.ease) }),
-        withSpring(1, { damping: 5, stiffness: 220 }),
+        withTiming(1.3, { duration: 80, easing: Easing.out(Easing.ease) }),
+        withSpring(1, { damping: 6, stiffness: 250 }),
       )
     );
 
     if (token.state === 'finished') {
-      opacity.value = withDelay(
-        landDelay + 200,
+      scale.value = withDelay(
+        totalMs,
         withSequence(
-          withTiming(0.3, { duration: 100 }),
-          withTiming(1, { duration: 200 }),
+          withTiming(1.6, { duration: 120, easing: Easing.out(Easing.ease) }),
+          withSpring(1, { damping: 4, stiffness: 200 }),
         )
       );
     }
   }, [token.stepsFromStart, token.state, finalX, finalY]);
 
   const animStyle = useAnimatedStyle(() => ({
-    position: 'absolute',
+    position: 'absolute' as const,
     left: x.value - TOKEN_SIZE / 2,
     top: y.value - TOKEN_SIZE / 2,
     width: TOKEN_SIZE,
