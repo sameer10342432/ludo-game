@@ -626,13 +626,18 @@ const styles = StyleSheet.create({
   },
   exitBtn: {
     width: 36, height: 36, borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)',
     alignItems: 'center', justifyContent: 'center',
   },
   exitText: { fontSize: 20, color: '#FFF', fontFamily: 'Outfit_700Bold' },
   titleWrap: { flex: 1, alignItems: 'center', gap: 3 },
   gameTitle: { fontSize: 15, fontFamily: 'Outfit_700Bold', color: Colors.gold, letterSpacing: 1.5 },
-  turnPill: { paddingHorizontal: 12, paddingVertical: 3, borderRadius: 12 },
+  turnPill: {
+    paddingHorizontal: 14, paddingVertical: 4, borderRadius: 14,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3, shadowRadius: 4, elevation: 4,
+  },
   turnPillText: { fontSize: 11, fontFamily: 'Outfit_700Bold', color: '#FFF' },
 
   toastLayer: {
@@ -656,7 +661,10 @@ const styles = StyleSheet.create({
   },
   topCenter: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingTop: 6, gap: 6 },
   statusBubble: {
-    backgroundColor: 'rgba(0,0,0,0.35)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12,
+    backgroundColor: 'rgba(0,0,0,0.4)', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 14,
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
+    shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3, shadowRadius: 4, elevation: 4,
   },
   statusText: { fontSize: 11, fontFamily: 'Outfit_600SemiBold', color: 'rgba(255,255,255,0.9)', textAlign: 'center' },
 
@@ -669,17 +677,23 @@ const styles = StyleSheet.create({
 
   cornerCard: {
     width: CARD_W, alignItems: 'center', gap: 4,
-    backgroundColor: 'rgba(0,0,0,0.3)',
-    borderRadius: 16, paddingVertical: 10, paddingHorizontal: 6,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderRadius: 20, paddingVertical: 12, paddingHorizontal: 6,
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)',
+    shadowColor: '#000', shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35, shadowRadius: 12, elevation: 8,
   },
   cornerCardActive: {
-    backgroundColor: 'rgba(255,255,255,0.09)',
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderColor: 'rgba(255,255,255,0.18)',
     shadowColor: '#FFD700', shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.45, shadowRadius: 10, elevation: 8,
+    shadowOpacity: 0.5, shadowRadius: 16, elevation: 12,
   },
   cornerAvatar: {
-    width: 38, height: 38, borderRadius: 10,
+    width: 40, height: 40, borderRadius: 12,
     alignItems: 'center', justifyContent: 'center', position: 'relative',
+    shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3, shadowRadius: 4, elevation: 4,
   },
   cornerInitial: { fontSize: 18, fontFamily: 'Outfit_700Bold', color: '#FFF' },
   activeDot: {
@@ -718,11 +732,18 @@ const styles = StyleSheet.create({
     width: 7, height: 7, borderRadius: 4,
     backgroundColor: 'rgba(255,255,255,0.8)',
   },
-  tokenTrack: { flexDirection: 'row', gap: 4, marginTop: 2 },
-  trackDot: { width: 10, height: 10, borderRadius: 5 },
-  trackDotHome: { backgroundColor: 'rgba(255,255,255,0.15)' },
+  tokenTrack: { flexDirection: 'row', gap: 5, marginTop: 3 },
+  trackDot: {
+    width: 10, height: 10, borderRadius: 5,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2, shadowRadius: 2, elevation: 2,
+  },
+  trackDotHome: { backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
   trackDotActive: {},
-  trackDotFinished: { backgroundColor: Colors.gold },
+  trackDotFinished: {
+    backgroundColor: Colors.gold,
+    shadowColor: Colors.gold, shadowOpacity: 0.5, shadowRadius: 4,
+  },
   crownRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   crownText: { fontSize: 10 },
   crownCount: { fontSize: 10, fontFamily: 'Outfit_700Bold', color: Colors.gold },

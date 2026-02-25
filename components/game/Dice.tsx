@@ -36,29 +36,37 @@ function DieFace({
   isSix?: boolean;
 }) {
   const dots = DOT_POSITIONS[value] ?? DOT_POSITIONS[1];
+  const uid = `df-${size}-${active ? 'a' : 'i'}-${isSix ? 's' : 'n'}`;
   return (
     <Svg width={size} height={size} viewBox="0 0 60 60">
       <Defs>
-        <LinearGradient id="diceBody" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0%" stopColor={isSix ? '#3D2200' : active ? '#2D1B6B' : '#1A1A2E'} />
-          <Stop offset="100%" stopColor={isSix ? '#1A0E00' : active ? '#130A40' : '#0D0D1C'} />
+        <LinearGradient id={`${uid}-body`} x1="0" y1="0" x2="0.5" y2="1">
+          <Stop offset="0%" stopColor={isSix ? '#FFFAE0' : active ? '#FFFFFF' : '#1A1A2E'} />
+          <Stop offset="100%" stopColor={isSix ? '#FFE88C' : active ? '#E8E0F0' : '#0D0D1C'} />
         </LinearGradient>
-        <RadialGradient id="dotGlow" cx="50%" cy="35%" r="65%">
-          <Stop offset="0%" stopColor={isSix ? '#FFE066' : '#FFFFFF'} />
-          <Stop offset="100%" stopColor={isSix ? 'rgba(255,200,0,0.9)' : 'rgba(220,220,255,0.9)'} />
+        <LinearGradient id={`${uid}-shine`} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0%" stopColor="rgba(255,255,255,0.55)" />
+          <Stop offset="100%" stopColor="rgba(255,255,255,0)" />
+        </LinearGradient>
+        <RadialGradient id={`${uid}-dot`} cx="45%" cy="40%" r="55%">
+          <Stop offset="0%" stopColor={isSix ? '#8B6914' : active ? '#1A0A3E' : '#FFFFFF'} />
+          <Stop offset="100%" stopColor={isSix ? 'rgba(100,70,10,0.85)' : active ? 'rgba(30,10,60,0.85)' : 'rgba(220,220,255,0.9)'} />
         </RadialGradient>
       </Defs>
-      <Rect x={3} y={5} width={56} height={56} rx={11} fill="rgba(0,0,0,0.35)" />
-      <Rect x={1} y={1} width={58} height={58} rx={11} fill="url(#diceBody)" />
-      <Rect x={1} y={1} width={58} height={58} rx={11} fill="none"
-        stroke={isSix ? 'rgba(255,215,0,0.9)' : active ? 'rgba(180,140,255,0.6)' : 'rgba(255,255,255,0.12)'}
-        strokeWidth={isSix ? 3 : 2} />
+      <Rect x={3} y={5} width={56} height={56} rx={12} fill="rgba(0,0,0,0.22)" />
+      <Rect x={1} y={1} width={58} height={58} rx={12} fill={`url(#${uid}-body)`} />
+      {active && (
+        <Rect x={4} y={3} width={52} height={22} rx={9} fill={`url(#${uid}-shine)`} />
+      )}
+      <Rect x={1} y={1} width={58} height={58} rx={12} fill="none"
+        stroke={isSix ? 'rgba(200,160,0,0.5)' : active ? 'rgba(120,100,160,0.22)' : 'rgba(255,255,255,0.12)'}
+        strokeWidth={isSix ? 2.5 : 1.5} />
       {isSix && (
-        <Rect x={3} y={3} width={54} height={54} rx={9} fill="none"
+        <Rect x={3} y={3} width={54} height={54} rx={10} fill="none"
           stroke="rgba(255,215,0,0.3)" strokeWidth={1.5} />
       )}
       {dots.map((d, i) => (
-        <Circle key={i} cx={d.cx} cy={d.cy} r={6.2} fill="url(#dotGlow)" />
+        <Circle key={i} cx={d.cx} cy={d.cy} r={5.8} fill={`url(#${uid}-dot)`} />
       ))}
     </Svg>
   );
@@ -112,17 +120,25 @@ export function MiniDiceFace({
     <Animated.View style={[styles.miniWrap, wrapStyle]}>
       <Svg width={size} height={size} viewBox="0 0 60 60">
         <Defs>
-          <LinearGradient id={`mg-${value}-${active}`} x1="0" y1="0" x2="1" y2="1">
+          <LinearGradient id={`mg-${value}-${active}`} x1="0" y1="0" x2="0.5" y2="1">
             <Stop offset="0%" stopColor={active ? '#FFFFFF' : '#2A2060'} />
-            <Stop offset="100%" stopColor={active ? '#F0ECFF' : '#14102E'} />
+            <Stop offset="100%" stopColor={active ? '#E8E0F0' : '#14102E'} />
+          </LinearGradient>
+          <LinearGradient id={`ms-${value}-${active}`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0%" stopColor="rgba(255,255,255,0.5)" />
+            <Stop offset="100%" stopColor="rgba(255,255,255,0)" />
           </LinearGradient>
         </Defs>
-        <Rect x={1} y={1} width={58} height={58} rx={11} fill={`url(#mg-${value}-${active})`} />
-        <Rect x={1} y={1} width={58} height={58} rx={11} fill="none"
-          stroke={active ? 'rgba(180,140,255,0.8)' : 'rgba(255,255,255,0.18)'} strokeWidth={2.5} />
+        <Rect x={2} y={4} width={57} height={57} rx={12} fill="rgba(0,0,0,0.15)" />
+        <Rect x={1} y={1} width={58} height={58} rx={12} fill={`url(#mg-${value}-${active})`} />
+        {active && (
+          <Rect x={4} y={3} width={52} height={20} rx={8} fill={`url(#ms-${value}-${active})`} />
+        )}
+        <Rect x={1} y={1} width={58} height={58} rx={12} fill="none"
+          stroke={active ? 'rgba(120,100,160,0.25)' : 'rgba(255,255,255,0.18)'} strokeWidth={1.5} />
         {dots.map((d, i) => (
-          <Circle key={i} cx={d.cx} cy={d.cy} r={6}
-            fill={active ? '#3D0099' : '#FFFFFF'} />
+          <Circle key={i} cx={d.cx} cy={d.cy} r={5.5}
+            fill={active ? '#1A0A3E' : '#FFFFFF'} />
         ))}
       </Svg>
       {active && (
@@ -398,12 +414,12 @@ const styles = StyleSheet.create({
     width: 86,
     height: 86,
     borderRadius: 20,
-    borderWidth: 2.5,
-    borderColor: 'rgba(180,130,255,0.8)',
-    shadowColor: '#9B59FF',
+    borderWidth: 2,
+    borderColor: 'rgba(200,180,255,0.5)',
+    shadowColor: '#B088FF',
     shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 1,
-    shadowRadius: 12,
+    shadowOpacity: 0.8,
+    shadowRadius: 14,
     elevation: 8,
   },
   miniWrap: {

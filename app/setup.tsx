@@ -12,7 +12,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import Svg, { Path, Circle, G, Defs, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Path, Circle, G, Defs, RadialGradient, LinearGradient as SvgLinearGradient, Stop } from 'react-native-svg';
 import Colors from '@/constants/colors';
 import { useGame } from '@/contexts/GameContext';
 import { AIDifficulty, GameSettings, PlayerColor } from '@/constants/board';
@@ -42,13 +42,30 @@ function PawnSvg({ color, size = 44, selected = false }: { color: string; dark?:
     'Z',
   ].join(' ');
 
+  const uid = `sp-${color.replace('#', '')}`;
+  const darkerColor = `${color}CC`;
+  const lighterColor = `${color}`;
+
   return (
     <Svg width={s} height={s} viewBox={`0 0 ${s} ${s}`}>
+      <Defs>
+        <SvgLinearGradient id={`${uid}-b`} x1="0.3" y1="0" x2="0.7" y2="1">
+          <Stop offset="0%" stopColor={lighterColor} stopOpacity={1} />
+          <Stop offset="100%" stopColor={darkerColor} />
+        </SvgLinearGradient>
+        <RadialGradient id={`${uid}-h`} cx="38%" cy="32%" r="62%">
+          <Stop offset="0%" stopColor={lighterColor} stopOpacity={1} />
+          <Stop offset="100%" stopColor={darkerColor} />
+        </RadialGradient>
+      </Defs>
       {selected && <Circle cx={cx} cy={cy} r={s * 0.47} fill="rgba(255,255,255,0.2)" />}
-      <Path d={bodyPath} fill={color} stroke="rgba(0,0,0,0.25)" strokeWidth={1.5} strokeLinejoin="round" />
-      <Circle cx={cx} cy={headCY} r={headR} fill={color} stroke="rgba(0,0,0,0.25)" strokeWidth={1.5} />
-      <Circle cx={cx - headR * 0.28} cy={headCY - headR * 0.3} r={headR * 0.32} fill="rgba(255,255,255,0.5)" />
-      <Circle cx={cx - botW * 0.4} cy={cy + r * 0.42} r={r * 0.18} fill="rgba(255,255,255,0.22)" />
+      <Path d={bodyPath} fill="rgba(0,0,0,0.25)" transform="translate(0,2.5)" />
+      <Circle cx={cx} cy={headCY + 2.5} r={headR} fill="rgba(0,0,0,0.25)" />
+      <Path d={bodyPath} fill={`url(#${uid}-b)`} stroke="rgba(0,0,0,0.2)" strokeWidth={1.5} strokeLinejoin="round" />
+      <Circle cx={cx} cy={headCY} r={headR} fill={`url(#${uid}-h)`} stroke="rgba(0,0,0,0.2)" strokeWidth={1.5} />
+      <Circle cx={cx - headR * 0.22} cy={headCY - headR * 0.28} r={headR * 0.3} fill="rgba(255,255,255,0.55)" />
+      <Circle cx={cx - headR * 0.12} cy={headCY - headR * 0.18} r={headR * 0.12} fill="rgba(255,255,255,0.8)" />
+      <Circle cx={cx - botW * 0.32} cy={cy + r * 0.35} r={r * 0.14} fill="rgba(255,255,255,0.16)" />
     </Svg>
   );
 }
