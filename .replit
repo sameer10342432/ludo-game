@@ -5,9 +5,10 @@ modules = ["nodejs-22"]
 channel = "stable-24_05"
 
 [deployment]
-deploymentTarget = "cloudrun"
-build = ["sh", "-c", "npm run expo:static:build && npm run server:build"]
+deploymentTarget = "static"
+build = ["sh", "-c", "npx expo export -p web"]
 run = ["npm", "run", "server:prod"]
+publicDir = "dist"
 
 [[ports]]
 localPort = 3000
@@ -24,6 +25,10 @@ externalPort = 3002
 [[ports]]
 localPort = 5000
 externalPort = 80
+
+[[ports]]
+localPort = 5555
+externalPort = 4200
 
 [[ports]]
 localPort = 6000
@@ -61,16 +66,30 @@ author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "Start application"
+args = "Start Backend"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Start Frontend"
 
 [[workflows.workflow]]
-name = "Start application"
+name = "Start Backend"
 author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "bash scripts/serve-wrapper.sh"
-waitForPort = 5000
+args = "node scripts/serve-static.js"
 
 [workflows.workflow.metadata]
 outputType = "webview"
+
+[[workflows.workflow]]
+name = "Start Frontend"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "while true; do sleep 3600; done"
+
+[workflows.workflow.metadata]
+outputType = "console"

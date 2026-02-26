@@ -6,10 +6,10 @@ const PORT = 5000;
 const DIST = path.join(__dirname, '..', 'dist');
 
 const MIME = {
-  '.html': 'text/html',
-  '.js': 'application/javascript',
-  '.css': 'text/css',
-  '.json': 'application/json',
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.svg': 'image/svg+xml',
@@ -47,10 +47,9 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`Static server ready on port ${PORT}`);
 });
 
-setInterval(() => {
-  console.log(`[heartbeat] ${new Date().toISOString()}`);
-}, 15000);
-
-const cleanup = () => { server.close(); process.exit(0); };
-process.on('SIGTERM', cleanup);
-process.on('SIGINT', cleanup);
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.log(`Port ${PORT} in use, standing by`);
+    setInterval(() => {}, 60000);
+  }
+});
