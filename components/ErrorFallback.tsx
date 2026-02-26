@@ -11,7 +11,6 @@ import {
   Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Feather } from "@expo/vector-icons";
 
 export type ErrorFallbackProps = {
   error: Error;
@@ -73,7 +72,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
             },
           ]}
         >
-          <Feather name="alert-circle" size={20} color={theme.text} />
+          <Text style={{ fontSize: 20, color: theme.text }}>⚠️</Text>
         </Pressable>
       ) : null}
 
@@ -139,7 +138,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
                     { opacity: pressed ? 0.6 : 1 },
                   ]}
                 >
-                  <Feather name="x" size={24} color={theme.text} />
+                  <Text style={{ fontSize: 20, color: theme.text }}>✕</Text>
                 </Pressable>
               </View>
 
