@@ -44,12 +44,13 @@ function serve(req, res) {
 
 const server = http.createServer(serve);
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Static server ready on port ${PORT}`);
+  console.log(`Serving on http://0.0.0.0:${PORT}`);
 });
 
+setInterval(() => {
+  console.log(`[heartbeat] ${new Date().toISOString()} - server alive on :${PORT}`);
+}, 10000);
+
 server.on('error', (err) => {
-  if (err.code === 'EADDRINUSE') {
-    console.log(`Port ${PORT} in use, standing by`);
-    setInterval(() => {}, 60000);
-  }
+  console.error(`Server error: ${err.code}`);
 });
