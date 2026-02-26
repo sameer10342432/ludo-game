@@ -171,9 +171,9 @@ function configureExpoAndLanding(app: express.Application) {
     changeOrigin: true,
     ws: true,
     on: {
-      error: (_err: Error, _req: Request, res: Response) => {
-        if (res && !res.headersSent && typeof (res as Response).status === "function") {
-          (res as Response).status(502).send("Metro starting up...");
+      error: (_err: Error, _req: any, res: any) => {
+        if (res && !res.headersSent && typeof res.status === "function") {
+          res.status(502).send("Metro starting up...");
         }
       },
     },
@@ -261,11 +261,21 @@ function setupErrorHandler(app: express.Application) {
   setupErrorHandler(app);
 
   const port = parseInt(process.env.PORT || "5000", 10);
+
+  server.on("error", (err: NodeJS.ErrnoException) => {
+    if (err.code === "EADDRINUSE") {
+      log(`Port ${port} already in use - another instance is running. Standing by.`);
+      setInterval(() => {}, 60000);
+    } else {
+      console.error(err);
+      process.exit(1);
+    }
+  });
+
   server.listen(
     {
       port,
       host: "0.0.0.0",
-      reusePort: true,
     },
     () => {
       log(`express server serving on port ${port}`);

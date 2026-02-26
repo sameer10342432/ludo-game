@@ -36,8 +36,11 @@ A Ludo-style board game built with Expo React Native. Features local multiplayer
 - `server/routes.ts` - API route registration
 
 ### Workflows
-- `Start Backend` - Express server on port 5000 (working)
-- `Start Frontend` - Expo Metro dev server on port 8081
+- `Start Backend` - Express server on port 5000, serves static build from dist/ and proxies Expo Go requests to Metro
+- `Start Frontend` - Expo Metro dev server on port 19006
+- Scripts: `scripts/run-backend.js` (backend wrapper with dedup), `scripts/expo-start.js` (Metro wrapper with env vars)
+- Static build: `npx expo export -p web` outputs to `dist/`
+- `.replit` has auto-generated `Project` meta-workflow (runButton) that manages lifecycle
 
 ### Design System (Ludo King Style)
 - Background: Bright blue/indigo gradient (#3B5BDB → #4C6EF5 → #5C7CFA)
