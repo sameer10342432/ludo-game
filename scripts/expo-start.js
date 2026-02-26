@@ -53,57 +53,60 @@ proxy.on('error', (err, req, res) => {
   }
 });
 
-const server = http.createServer((req, res) => {
-  if (req.url === '/status' || req.url === '/status/') {
-    res.writeHead(200, { 'Content-Type': 'text/plain' });
-    res.end('ok');
-    return;
-  }
-  proxy.web(req, res);
-});
+let metro = null;
 
-server.on('upgrade', (req, socket, head) => {
-  proxy.ws(req, socket, head);
-});
-
-function startServer(retries = 5) {
-  server.listen(HEALTH_PORT, '0.0.0.0', () => {
-    console.log(`Health + proxy server ready on port ${HEALTH_PORT} -> Metro on ${METRO_PORT}`);
+function createAndStartServer(retries) {
+  const server = http.createServer((req, res) => {
+    if (req.url === '/status' || req.url === '/status/') {
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      res.end('ok');
+      return;
+    }
+    proxy.web(req, res);
   });
+
+  server.on('upgrade', (req, socket, head) => {
+    proxy.ws(req, socket, head);
+  });
+
   server.on('error', (err) => {
     if (err.code === 'EADDRINUSE' && retries > 0) {
       console.log(`Port ${HEALTH_PORT} busy, retrying in 2s... (${retries} left)`);
-      server.close();
       killPort(HEALTH_PORT);
-      setTimeout(() => {
-        startServer(retries - 1);
-      }, 2000);
+      setTimeout(() => createAndStartServer(retries - 1), 2000);
     } else {
       console.error(err);
       process.exit(1);
     }
   });
+
+  server.on('listening', () => {
+    console.log(`Health + proxy server ready on port ${HEALTH_PORT} -> Metro on ${METRO_PORT}`);
+    startMetro(server);
+  });
+
+  server.listen(HEALTH_PORT, '0.0.0.0');
 }
 
-startServer();
+function startMetro(server) {
+  metro = spawn('npx', ['expo', 'start', '--localhost', '--port', String(METRO_PORT)], {
+    env,
+    stdio: 'inherit',
+    cwd: process.cwd(),
+  });
 
-const metro = spawn('npx', ['expo', 'start', '--localhost', '--port', String(METRO_PORT)], {
-  env,
-  stdio: 'inherit',
-  cwd: process.cwd(),
-});
+  metro.on('exit', (code) => {
+    server.close();
+    process.exit(code || 0);
+  });
 
-metro.on('exit', (code) => {
-  server.close();
-  process.exit(code || 0);
-});
+  function cleanup() {
+    if (metro) metro.kill();
+    server.close();
+  }
 
-process.on('SIGTERM', () => {
-  metro.kill();
-  server.close();
-});
+  process.on('SIGTERM', cleanup);
+  process.on('SIGINT', cleanup);
+}
 
-process.on('SIGINT', () => {
-  metro.kill();
-  server.close();
-});
+createAndStartServer(5);
