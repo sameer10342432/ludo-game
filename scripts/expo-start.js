@@ -1,10 +1,12 @@
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const http = require('http');
 const net = require('net');
 
 const METRO_PORT = 19006;
 const BACKEND_PORT = 5000;
+const HEALTH_PORT = 3001;
 
 function isPortInUse(port) {
   return new Promise((resolve) => {
@@ -18,6 +20,14 @@ function isPortInUse(port) {
 }
 
 async function main() {
+  const health = http.createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/plain' });
+    res.end('ok');
+  });
+  health.listen(HEALTH_PORT, '0.0.0.0', () => {
+    console.log(`Health + proxy server ready on port ${HEALTH_PORT} -> Metro on ${METRO_PORT}`);
+  });
+
   const metroUp = await isPortInUse(METRO_PORT);
   if (metroUp) {
     console.log(`Metro already running on port ${METRO_PORT}. Standing by.`);
@@ -41,11 +51,12 @@ async function main() {
 
   metro.on('exit', (code) => {
     console.log(`Metro exited with code ${code}`);
+    health.close();
     process.exit(code || 0);
   });
 
-  process.on('SIGTERM', () => metro.kill());
-  process.on('SIGINT', () => metro.kill());
+  process.on('SIGTERM', () => { metro.kill(); health.close(); });
+  process.on('SIGINT', () => { metro.kill(); health.close(); });
 }
 
 main().catch((err) => {
