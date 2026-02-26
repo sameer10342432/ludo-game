@@ -13,7 +13,7 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import Svg, { Rect, Circle, Defs, LinearGradient, Stop, RadialGradient } from 'react-native-svg';
+import Svg, { Rect, Circle, G, Defs, LinearGradient, Stop, RadialGradient } from 'react-native-svg';
 
 const DOT_POSITIONS: Record<number, { cx: number; cy: number }[]> = {
   1: [{ cx: 30, cy: 30 }],
@@ -40,33 +40,46 @@ function DieFace({
   return (
     <Svg width={size} height={size} viewBox="0 0 60 60">
       <Defs>
-        <LinearGradient id={`${uid}-body`} x1="0" y1="0" x2="0.5" y2="1">
-          <Stop offset="0%" stopColor={isSix ? '#FFFAE0' : active ? '#FFFFFF' : '#1A1A2E'} />
-          <Stop offset="100%" stopColor={isSix ? '#FFE88C' : active ? '#E8E0F0' : '#0D0D1C'} />
+        <LinearGradient id={`${uid}-body`} x1="0.2" y1="0" x2="0.8" y2="1">
+          <Stop offset="0%" stopColor={isSix ? '#FFFDE8' : active ? '#FFFFFF' : '#1A1A2E'} />
+          <Stop offset="40%" stopColor={isSix ? '#FFF4C0' : active ? '#F8F6FF' : '#151528'} />
+          <Stop offset="100%" stopColor={isSix ? '#FFE070' : active ? '#E0DAF0' : '#0D0D1C'} />
         </LinearGradient>
-        <LinearGradient id={`${uid}-shine`} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0%" stopColor="rgba(255,255,255,0.55)" />
+        <LinearGradient id={`${uid}-shine`} x1="0.3" y1="0" x2="0.7" y2="1">
+          <Stop offset="0%" stopColor="rgba(255,255,255,0.75)" />
+          <Stop offset="60%" stopColor="rgba(255,255,255,0.15)" />
           <Stop offset="100%" stopColor="rgba(255,255,255,0)" />
         </LinearGradient>
-        <RadialGradient id={`${uid}-dot`} cx="45%" cy="40%" r="55%">
-          <Stop offset="0%" stopColor={isSix ? '#8B6914' : active ? '#1A0A3E' : '#FFFFFF'} />
-          <Stop offset="100%" stopColor={isSix ? 'rgba(100,70,10,0.85)' : active ? 'rgba(30,10,60,0.85)' : 'rgba(220,220,255,0.9)'} />
+        <RadialGradient id={`${uid}-dot`} cx="40%" cy="35%" r="60%">
+          <Stop offset="0%" stopColor={isSix ? '#6B4E00' : active ? '#0A0520' : '#FFFFFF'} />
+          <Stop offset="100%" stopColor={isSix ? '#3D2800' : active ? '#1A0A3E' : 'rgba(220,220,255,0.9)'} />
+        </RadialGradient>
+        <RadialGradient id={`${uid}-dip`} cx="50%" cy="50%" r="50%">
+          <Stop offset="0%" stopColor="rgba(0,0,0,0.12)" />
+          <Stop offset="70%" stopColor="rgba(0,0,0,0.04)" />
+          <Stop offset="100%" stopColor="rgba(0,0,0,0)" />
         </RadialGradient>
       </Defs>
-      <Rect x={3} y={5} width={56} height={56} rx={12} fill="rgba(0,0,0,0.22)" />
-      <Rect x={1} y={1} width={58} height={58} rx={12} fill={`url(#${uid}-body)`} />
+      <Rect x={3} y={6} width={56} height={55} rx={13} fill="rgba(0,0,0,0.3)" />
+      <Rect x={1} y={1} width={58} height={58} rx={13} fill={`url(#${uid}-body)`} />
       {active && (
-        <Rect x={4} y={3} width={52} height={22} rx={9} fill={`url(#${uid}-shine)`} />
+        <Rect x={4} y={3} width={52} height={24} rx={10} fill={`url(#${uid}-shine)`} />
       )}
-      <Rect x={1} y={1} width={58} height={58} rx={12} fill="none"
-        stroke={isSix ? 'rgba(200,160,0,0.5)' : active ? 'rgba(120,100,160,0.22)' : 'rgba(255,255,255,0.12)'}
-        strokeWidth={isSix ? 2.5 : 1.5} />
+      <Rect x={1} y={1} width={58} height={58} rx={13} fill="none"
+        stroke={isSix ? 'rgba(200,160,0,0.45)' : active ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.12)'}
+        strokeWidth={1.5} />
       {isSix && (
-        <Rect x={3} y={3} width={54} height={54} rx={10} fill="none"
-          stroke="rgba(255,215,0,0.3)" strokeWidth={1.5} />
+        <Rect x={3} y={3} width={54} height={54} rx={11} fill="none"
+          stroke="rgba(255,215,0,0.35)" strokeWidth={2} />
       )}
       {dots.map((d, i) => (
-        <Circle key={i} cx={d.cx} cy={d.cy} r={5.8} fill={`url(#${uid}-dot)`} />
+        <G key={i}>
+          <Circle cx={d.cx} cy={d.cy} r={6.5} fill={`url(#${uid}-dip)`} />
+          <Circle cx={d.cx} cy={d.cy} r={5.5} fill={`url(#${uid}-dot)`} />
+          {active && (
+            <Circle cx={d.cx - 1.2} cy={d.cy - 1.2} r={1.8} fill="rgba(255,255,255,0.15)" />
+          )}
+        </G>
       ))}
     </Svg>
   );
@@ -120,25 +133,32 @@ export function MiniDiceFace({
     <Animated.View style={[styles.miniWrap, wrapStyle]}>
       <Svg width={size} height={size} viewBox="0 0 60 60">
         <Defs>
-          <LinearGradient id={`mg-${value}-${active}`} x1="0" y1="0" x2="0.5" y2="1">
+          <LinearGradient id={`mg-${value}-${active}`} x1="0.2" y1="0" x2="0.8" y2="1">
             <Stop offset="0%" stopColor={active ? '#FFFFFF' : '#2A2060'} />
-            <Stop offset="100%" stopColor={active ? '#E8E0F0' : '#14102E'} />
+            <Stop offset="40%" stopColor={active ? '#F8F6FF' : '#1E1848'} />
+            <Stop offset="100%" stopColor={active ? '#E0DAF0' : '#14102E'} />
           </LinearGradient>
-          <LinearGradient id={`ms-${value}-${active}`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0%" stopColor="rgba(255,255,255,0.5)" />
+          <LinearGradient id={`ms-${value}-${active}`} x1="0.3" y1="0" x2="0.7" y2="1">
+            <Stop offset="0%" stopColor="rgba(255,255,255,0.65)" />
             <Stop offset="100%" stopColor="rgba(255,255,255,0)" />
           </LinearGradient>
+          <RadialGradient id={`md-${value}-${active}`} cx="40%" cy="35%" r="60%">
+            <Stop offset="0%" stopColor={active ? '#0A0520' : '#FFFFFF'} />
+            <Stop offset="100%" stopColor={active ? '#1A0A3E' : '#E8E8FF'} />
+          </RadialGradient>
         </Defs>
-        <Rect x={2} y={4} width={57} height={57} rx={12} fill="rgba(0,0,0,0.15)" />
-        <Rect x={1} y={1} width={58} height={58} rx={12} fill={`url(#mg-${value}-${active})`} />
+        <Rect x={2} y={4} width={57} height={57} rx={13} fill="rgba(0,0,0,0.2)" />
+        <Rect x={1} y={1} width={58} height={58} rx={13} fill={`url(#mg-${value}-${active})`} />
         {active && (
-          <Rect x={4} y={3} width={52} height={20} rx={8} fill={`url(#ms-${value}-${active})`} />
+          <Rect x={4} y={3} width={52} height={20} rx={9} fill={`url(#ms-${value}-${active})`} />
         )}
-        <Rect x={1} y={1} width={58} height={58} rx={12} fill="none"
-          stroke={active ? 'rgba(120,100,160,0.25)' : 'rgba(255,255,255,0.18)'} strokeWidth={1.5} />
+        <Rect x={1} y={1} width={58} height={58} rx={13} fill="none"
+          stroke={active ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.18)'} strokeWidth={1.2} />
         {dots.map((d, i) => (
-          <Circle key={i} cx={d.cx} cy={d.cy} r={5.5}
-            fill={active ? '#1A0A3E' : '#FFFFFF'} />
+          <G key={i}>
+            <Circle cx={d.cx} cy={d.cy} r={5.8} fill="rgba(0,0,0,0.06)" />
+            <Circle cx={d.cx} cy={d.cy} r={5} fill={`url(#md-${value}-${active})`} />
+          </G>
         ))}
       </Svg>
       {active && (

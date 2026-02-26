@@ -26,10 +26,10 @@ import { getProfile, getStats, PlayerProfile, GameStats } from '@/lib/storage';
 const { width } = Dimensions.get('window');
 
 const MODES = [
-  { id: 'ai',      label: 'vs AI',     emoji: '🤖', bg: ['#E84C3D', '#C0392B'] as [string,string], border: '#FF6B5B' },
-  { id: 'local',   label: '2 Player',  emoji: '👥', bg: ['#2980B9', '#1A5276'] as [string,string], border: '#5DADE2' },
-  { id: 'local4',  label: '4 Player',  emoji: '👨‍👩‍👧‍👦', bg: ['#1DB954', '#117A38'] as [string,string], border: '#4CD97B' },
-  { id: 'offline', label: 'Offline',   emoji: '📴', bg: ['#F39C12', '#B7770D'] as [string,string], border: '#FFD700' },
+  { id: 'ai',      label: 'vs AI',     emoji: '🤖', bg: ['#E53935', '#AB000D'] as [string,string], border: '#FF6F60' },
+  { id: 'local',   label: '2 Player',  emoji: '👥', bg: ['#1E88E5', '#0D47A1'] as [string,string], border: '#6AB7FF' },
+  { id: 'local4',  label: '4 Player',  emoji: '👨‍👩‍👧‍👦', bg: ['#2E9E50', '#1B6E33'] as [string,string], border: '#60D97A' },
+  { id: 'offline', label: 'Offline',   emoji: '📴', bg: ['#F9CE22', '#C49000'] as [string,string], border: '#FFFF56' },
 ];
 
 export default function HomeScreen() {

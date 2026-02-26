@@ -677,17 +677,17 @@ const styles = StyleSheet.create({
 
   cornerCard: {
     width: CARD_W, alignItems: 'center', gap: 4,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: 'rgba(255,255,255,0.07)',
     borderRadius: 20, paddingVertical: 12, paddingHorizontal: 6,
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35, shadowRadius: 12, elevation: 8,
+    borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.1)',
+    shadowColor: '#000', shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.45, shadowRadius: 16, elevation: 10,
   },
   cornerCardActive: {
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    borderColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    borderColor: 'rgba(255,255,255,0.25)',
     shadowColor: '#FFD700', shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.5, shadowRadius: 16, elevation: 12,
+    shadowOpacity: 0.6, shadowRadius: 22, elevation: 14,
   },
   cornerAvatar: {
     width: 40, height: 40, borderRadius: 12,

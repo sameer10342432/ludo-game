@@ -11,10 +11,10 @@ export const TOKENS_PER_PLAYER = 4;
 export const PLAYER_COLORS: PlayerColor[] = ['red', 'green', 'yellow', 'blue'];
 
 export const PLAYER_COLOR_VALUES: Record<PlayerColor, { main: string; light: string; dark: string }> = {
-  red: { main: '#E84C3D', light: '#FF6B5B', dark: '#C0392B' },
-  green: { main: '#27AE60', light: '#4CD97B', dark: '#1E8449' },
-  yellow: { main: '#F1C40F', light: '#FFE066', dark: '#D4AC0D' },
-  blue: { main: '#2980B9', light: '#5DADE2', dark: '#1F6694' },
+  red: { main: '#E53935', light: '#FF6F60', dark: '#AB000D' },
+  green: { main: '#2E9E50', light: '#60D97A', dark: '#1B6E33' },
+  yellow: { main: '#F9CE22', light: '#FFFF56', dark: '#C49000' },
+  blue: { main: '#1E88E5', light: '#6AB7FF', dark: '#0D47A1' },
 };
 
 export const HOME_POSITIONS: Record<PlayerColor, Position[]> = {

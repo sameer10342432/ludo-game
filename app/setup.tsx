@@ -50,22 +50,29 @@ function PawnSvg({ color, size = 44, selected = false }: { color: string; dark?:
     <Svg width={s} height={s} viewBox={`0 0 ${s} ${s}`}>
       <Defs>
         <SvgLinearGradient id={`${uid}-b`} x1="0.3" y1="0" x2="0.7" y2="1">
-          <Stop offset="0%" stopColor={lighterColor} stopOpacity={1} />
+          <Stop offset="0%" stopColor={lighterColor} />
+          <Stop offset="35%" stopColor={lighterColor} stopOpacity={0.9} />
           <Stop offset="100%" stopColor={darkerColor} />
         </SvgLinearGradient>
-        <RadialGradient id={`${uid}-h`} cx="38%" cy="32%" r="62%">
-          <Stop offset="0%" stopColor={lighterColor} stopOpacity={1} />
+        <RadialGradient id={`${uid}-h`} cx="35%" cy="28%" r="65%">
+          <Stop offset="0%" stopColor="#FFFFFF" stopOpacity={0.45} />
+          <Stop offset="30%" stopColor={lighterColor} />
+          <Stop offset="85%" stopColor={lighterColor} stopOpacity={0.9} />
           <Stop offset="100%" stopColor={darkerColor} />
         </RadialGradient>
+        <RadialGradient id={`${uid}-g`} cx="30%" cy="25%" r="55%">
+          <Stop offset="0%" stopColor="rgba(255,255,255,0.6)" />
+          <Stop offset="100%" stopColor="rgba(255,255,255,0)" />
+        </RadialGradient>
       </Defs>
-      {selected && <Circle cx={cx} cy={cy} r={s * 0.47} fill="rgba(255,255,255,0.2)" />}
-      <Path d={bodyPath} fill="rgba(0,0,0,0.25)" transform="translate(0,2.5)" />
-      <Circle cx={cx} cy={headCY + 2.5} r={headR} fill="rgba(0,0,0,0.25)" />
-      <Path d={bodyPath} fill={`url(#${uid}-b)`} stroke="rgba(0,0,0,0.2)" strokeWidth={1.5} strokeLinejoin="round" />
-      <Circle cx={cx} cy={headCY} r={headR} fill={`url(#${uid}-h)`} stroke="rgba(0,0,0,0.2)" strokeWidth={1.5} />
-      <Circle cx={cx - headR * 0.22} cy={headCY - headR * 0.28} r={headR * 0.3} fill="rgba(255,255,255,0.55)" />
-      <Circle cx={cx - headR * 0.12} cy={headCY - headR * 0.18} r={headR * 0.12} fill="rgba(255,255,255,0.8)" />
-      <Circle cx={cx - botW * 0.32} cy={cy + r * 0.35} r={r * 0.14} fill="rgba(255,255,255,0.16)" />
+      {selected && <Circle cx={cx} cy={cy} r={s * 0.47} fill="rgba(255,255,255,0.25)" />}
+      <Path d={bodyPath} fill="rgba(0,0,0,0.35)" transform="translate(1,3)" />
+      <Circle cx={cx + 1} cy={headCY + 3} r={headR} fill="rgba(0,0,0,0.35)" />
+      <Path d={bodyPath} fill={`url(#${uid}-b)`} stroke={darkerColor} strokeWidth={1.2} strokeLinejoin="round" />
+      <Circle cx={cx} cy={headCY} r={headR} fill={`url(#${uid}-h)`} stroke={darkerColor} strokeWidth={1.2} />
+      <Circle cx={cx} cy={headCY} r={headR} fill={`url(#${uid}-g)`} />
+      <Circle cx={cx - headR * 0.2} cy={headCY - headR * 0.25} r={headR * 0.22} fill="rgba(255,255,255,0.85)" />
+      <Circle cx={cx - headR * 0.35} cy={headCY - headR * 0.1} r={headR * 0.1} fill="rgba(255,255,255,0.45)" />
     </Svg>
   );
 }
@@ -77,10 +84,10 @@ const GAME_MODES = [
 ];
 
 const COLORS: { key: PlayerColor; hex: string; dark: string }[] = [
-  { key: 'red',    hex: '#E84C3D', dark: '#C0392B' },
-  { key: 'green',  hex: '#27AE60', dark: '#1E8449' },
-  { key: 'blue',   hex: '#2980B9', dark: '#1F6694' },
-  { key: 'yellow', hex: '#F1C40F', dark: '#D4AC0D' },
+  { key: 'red',    hex: '#E53935', dark: '#AB000D' },
+  { key: 'green',  hex: '#2E9E50', dark: '#1B6E33' },
+  { key: 'blue',   hex: '#1E88E5', dark: '#0D47A1' },
+  { key: 'yellow', hex: '#F9CE22', dark: '#C49000' },
 ];
 
 export default function SetupScreen() {

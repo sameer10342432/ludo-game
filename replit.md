@@ -4,6 +4,7 @@
 A Ludo-style board game built with Expo React Native. Features local multiplayer (2-4 players), AI opponents with difficulty levels, full Ludo rules, player profiles with XP progression, and a premium mobile game aesthetic with 3D visuals.
 
 ## Recent Changes
+- 2026-02-26: Major Ludo King-style visual upgrade — brighter saturated player colors (red #E53935, green #2E9E50, yellow #F9CE22, blue #1E88E5), deeper purple background (#080018→#160840→#2C0A6E), enhanced 3D glossy pawns with radial gloss overlays and body shine stripes, embossed dice dots with dip gradients, stronger home base gradients with inner glow, more vibrant center piece with per-triangle gradients, deeper board shadows, stronger glassmorphism on player cards with gold glow for active player, board edge gradient for raised look
 - 2026-02-25: Premium UI upgrade — warm cream board with SVG gradients/depth, 3D glossy pawns with gradient fills and specular highlights, white glossy dice with dark dots and top-shine strip, glassmorphism player cards with glow borders, deeper purple background gradient, all SVG gradient IDs made unique per component to prevent ID conflicts
 - 2026-02-24: Fixed token movement — HOME_ENTRY_POSITIONS corrected (red:50, green:11, yellow:24, blue:37), straight entry transitions
 - 2026-02-24: Initial build complete - all screens, game engine, UI components
@@ -39,11 +40,11 @@ A Ludo-style board game built with Expo React Native. Features local multiplayer
 - `Start Frontend` - Expo Metro dev server on port 8081
 
 ### Design System
-- Background: Deep purple gradient (#0A0020 → #1E0650 → #3A0D80)
-- Board surface: Warm cream gradient (#F2E8D8 → #E2D4C0) on dark border (#A89070)
+- Background: Deep purple gradient (#080018 → #160840 → #2C0A6E)
+- Board surface: Warm cream gradient (#F5EBD9 → #EDE0CA → #E0D2B8) on gradient edge (#B89868 → #8A7050)
 - Gold accents: #FFD700 primary, #FFE94D light, #D4A800 dark
 - Font: Outfit (Google Fonts)
-- Player colors: Red #E84C3D, Green #27AE60, Yellow #F1C40F, Blue #2980B9
+- Player colors: Red #E53935, Green #2E9E50, Yellow #F9CE22, Blue #1E88E5
 - All SVG gradients use unique IDs per component (hb-{color}, hc-{color}, pw-{color}, df-{size}-{state}, mg-{value}-{active})
 - Board cells: soft rounded tiles with subtle shadows and top-shine highlights
 - Dice: White glossy (active) / dark (inactive), premium shine strip for 3D effect

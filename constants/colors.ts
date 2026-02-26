@@ -1,7 +1,7 @@
 const Colors = {
-  bg1: '#0A0020',
-  bg2: '#1E0650',
-  bg3: '#3A0D80',
+  bg1: '#080018',
+  bg2: '#160840',
+  bg3: '#2C0A6E',
   surface: 'rgba(255,255,255,0.08)',
   surfaceDark: 'rgba(0,0,0,0.40)',
   surfaceBorder: 'rgba(255,255,255,0.12)',
@@ -20,25 +20,25 @@ const Colors = {
   cyan: '#00E5FF',
 
   player: {
-    red: '#E84C3D',
-    redLight: '#FF6B5B',
-    green: '#1DB954',
-    greenLight: '#4CD97B',
-    yellow: '#FFD700',
-    yellowLight: '#FFE94D',
-    blue: '#2980B9',
-    blueLight: '#5DADE2',
+    red: '#E53935',
+    redLight: '#FF6F60',
+    green: '#2E9E50',
+    greenLight: '#60D97A',
+    yellow: '#F9CE22',
+    yellowLight: '#FFFF56',
+    blue: '#1E88E5',
+    blueLight: '#6AB7FF',
   },
 
   board: {
-    cell: '#FDFAF5',
+    cell: '#FEFCF8',
     cellBorder: '#C8BCA8',
-    safe: '#FFD700',
+    safe: '#FFCA28',
     center: '#FFFFFF',
     grid: '#C0B49C',
-    surface: '#F0E6D6',
+    surface: '#F5EBD9',
     surfaceDark: '#D4C0A0',
-    border: '#A89878',
+    border: '#A89070',
   },
 };
 
