@@ -47,6 +47,10 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`Static server ready on port ${PORT}`);
 });
 
+setInterval(() => {
+  console.log(`[heartbeat] ${new Date().toISOString()}`);
+}, 15000);
+
 const cleanup = () => { server.close(); process.exit(0); };
 process.on('SIGTERM', cleanup);
 process.on('SIGINT', cleanup);

@@ -4,6 +4,7 @@
 A Ludo-style board game built with Expo React Native. Features local multiplayer (2-4 players), AI opponents with difficulty levels, full Ludo rules, player profiles with XP progression, and a Ludo King–style premium mobile game aesthetic with bright vibrant colors, glossy 3D elements, and clean sharp visuals.
 
 ## Recent Changes
+- 2026-02-26: Fixed server stability — setsid wrapper keeps server alive independently; added service worker for offline caching; rebuilt static web bundle
 - 2026-02-26: Complete Ludo King reference match — bright blue/indigo background (#3B5BDB→#4C6EF5→#5C7CFA), clean white board surface, solid bright saturated home bases (red #e74c3c, green #2ecc71, yellow #f1c40f, blue #3498db), white rounded inner squares in home bases, pure white path cells with thin grey borders (#D0D0D0), clean 4-color center triangles, glossy 3D plastic pawns, white dice with bold black dots, gold-bordered player avatars, gold glow on active player card
 - 2026-02-25: Premium UI upgrade — SVG gradients, 3D glossy pawns, glassmorphism player cards
 - 2026-02-24: Fixed token movement — HOME_ENTRY_POSITIONS corrected (red:50, green:11, yellow:24, blue:37)
@@ -36,10 +37,9 @@ A Ludo-style board game built with Expo React Native. Features local multiplayer
 - `server/routes.ts` - API route registration
 
 ### Workflows
-- `Start Backend` - Express server on port 5000, serves static build from dist/ and proxies Expo Go requests to Metro
-- `Start Frontend` - Expo Metro dev server on port 19006
-- Scripts: `scripts/run-backend.js` (backend wrapper with dedup), `scripts/expo-start.js` (Metro wrapper with env vars)
-- Static build: `npx expo export -p web` outputs to `dist/`
+- `Start application` - Runs `bash scripts/serve-wrapper.sh` which uses `setsid` to launch `node scripts/serve-static.js` in a separate session. The server survives workflow process kills.
+- Static build: `npx expo export -p web` outputs to `dist/` — after rebuilding, re-add service worker (dist/sw.js) and SW registration to dist/index.html
+- Service worker (dist/sw.js) caches all assets for offline resilience
 - `.replit` has auto-generated `Project` meta-workflow (runButton) that manages lifecycle
 
 ### Design System (Ludo King Style)
