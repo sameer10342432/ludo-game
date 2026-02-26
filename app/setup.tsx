@@ -84,10 +84,10 @@ const GAME_MODES = [
 ];
 
 const COLORS: { key: PlayerColor; hex: string; dark: string }[] = [
-  { key: 'red',    hex: '#E53935', dark: '#AB000D' },
-  { key: 'green',  hex: '#2E9E50', dark: '#1B6E33' },
-  { key: 'blue',   hex: '#1E88E5', dark: '#0D47A1' },
-  { key: 'yellow', hex: '#F9CE22', dark: '#C49000' },
+  { key: 'red',    hex: '#e74c3c', dark: '#c0392b' },
+  { key: 'green',  hex: '#2ecc71', dark: '#1FAA55' },
+  { key: 'blue',   hex: '#3498db', dark: '#2176AE' },
+  { key: 'yellow', hex: '#f1c40f', dark: '#D4AC0D' },
 ];
 
 export default function SetupScreen() {
