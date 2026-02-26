@@ -14,6 +14,10 @@ localPort = 5000
 externalPort = 80
 
 [[ports]]
+localPort = 8080
+externalPort = 8080
+
+[[ports]]
 localPort = 8081
 externalPort = 8081
 
@@ -41,11 +45,11 @@ args = "Start App"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "Start Frontend"
+args = "Start Backend"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "Start Backend"
+args = "Start Frontend"
 
 [[workflows.workflow]]
 name = "Start App"
@@ -63,7 +67,6 @@ args = "Start Frontend"
 [[workflows.workflow]]
 name = "Start Backend"
 author = "agent"
-mode = "sequential"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
@@ -76,7 +79,6 @@ outputType = "webview"
 [[workflows.workflow]]
 name = "Start Frontend"
 author = "agent"
-mode = "sequential"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
