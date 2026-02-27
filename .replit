@@ -74,7 +74,7 @@ author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "node scripts/serve-static.js"
+args = "npx tsx server/index.ts"
 waitForPort = 5000
 
 [workflows.workflow.metadata]

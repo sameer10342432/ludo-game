@@ -279,6 +279,9 @@ function setupErrorHandler(app: express.Application) {
     },
     () => {
       log(`express server serving on port ${port}`);
+      setInterval(() => {
+        log(`[heartbeat] ${new Date().toISOString()} - server alive on :${port}`);
+      }, 10000);
     },
   );
 })();
