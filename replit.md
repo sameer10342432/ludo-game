@@ -1,16 +1,17 @@
 # Ludo Royale - Ludo Board Game
 
 ## Overview
-A Ludo-style board game built with Expo React Native. Features local multiplayer (2-4 players), AI opponents with difficulty levels, full Ludo rules, player profiles with XP progression, and a Ludo King–style premium mobile game aesthetic with bright vibrant colors, glossy 3D elements, and clean sharp visuals.
+A fully client-side Ludo board game built with Expo React Native (web). Features local multiplayer (2-4 players), AI opponents with difficulty levels, full Ludo rules, player profiles with XP progression, and a Ludo King–style premium mobile game aesthetic with bright vibrant colors, glossy 3D elements, and clean sharp visuals.
 
 ## Recent Changes
-- 2026-02-26: Configured static deployment (dist/ directory served directly). Dev server uses detached worker pattern for stability.
+- 2026-02-27: Fixed workflow stability — added periodic heartbeat output to prevent Replit's workflow system from killing idle processes
+- 2026-02-26: Configured static deployment (dist/ directory served directly)
 - 2026-02-26: Fixed Android compatibility by replacing `@expo/vector-icons` with emoji/SVG
 - 2026-02-26: Complete Ludo King reference match — bright blue/indigo background, clean white board surface, solid bright saturated home bases, glossy 3D plastic pawns
 
 ## Project Architecture
 
-### Frontend (Expo React Native)
+### Frontend (Expo React Native - fully client-side)
 - `app/_layout.tsx` - Root layout with stack navigation, font loading, providers
 - `app/index.tsx` - Home dashboard with game mode selection
 - `app/setup.tsx` - Game setup screen (player count, AI difficulty, names)
@@ -29,14 +30,15 @@ A Ludo-style board game built with Expo React Native. Features local multiplayer
 - `lib/storage.ts` - AsyncStorage utilities for profiles and stats
 - `contexts/GameContext.tsx` - Game state management with React Context
 
-### Backend (Express)
-- `server/index.ts` - Express server on port 5000, serves landing page + API
-- `server/routes.ts` - API route registration
-
-### Static Build & Deployment
+### Server & Deployment
+- `scripts/serve-static.js` - Simple HTTP static file server for dev (serves dist/ on port 5000, with 10s heartbeat for workflow stability)
+- `server/index.ts` - Express server (used for Expo Go native proxying, not needed for web-only)
+- Deployment: Static site from `dist/` directory (no backend needed — all game logic is client-side)
 - Build: `npx expo export -p web` outputs to `dist/`
-- Deployment: Static site deployment from `dist/` directory
-- Dev server: `scripts/serve-static.js` serves `dist/` on port 5000
+
+### Workflow
+- Single workflow "Start application" runs `node scripts/serve-static.js` on port 5000 (webview)
+- IMPORTANT: The server must produce periodic stdout output (heartbeat) or Replit's workflow system will kill the process after ~25 seconds
 
 ### Design System (Ludo King Style)
 - Background: Bright blue/indigo gradient (#3B5BDB → #4C6EF5 → #5C7CFA)
