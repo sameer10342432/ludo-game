@@ -44,7 +44,7 @@ function serve(req, res) {
 
 const server = http.createServer(serve);
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Serving on http://0.0.0.0:${PORT}`);
+  console.log(`Static server listening on http://0.0.0.0:${PORT}`);
 });
 
 setInterval(() => {
