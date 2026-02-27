@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useMemo } from 'react';
-import { View, StyleSheet, Dimensions, Pressable } from 'react-native';
+import { View, StyleSheet, Dimensions, Pressable, Platform } from 'react-native';
 import Svg, {
   Rect, Circle, Path, G, Polygon, Ellipse,
   Defs, LinearGradient, Stop, RadialGradient,
+  Filter, FeGaussianBlur, FeOffset, FeComponentTransfer, FeFuncA, FeMerge, FeMergeNode,
 } from 'react-native-svg';
 import Animated, {
   useSharedValue,
@@ -55,32 +56,38 @@ function StarPoints(cx: number, cy: number, r: number, n = 5): string {
 function HomeBase({ color, startX, startY }: { color: PlayerColor; startX: number; startY: number }) {
   const c = PLAYER_COLOR_VALUES[color];
   const x = startX * CS, y = startY * CS, size = 6 * CS;
-  const pad = CS * 0.7, inner = size - pad * 2;
-  const uid = `hb-${color}`;
+  const outerPad = 1;
+  const innerSize = size - outerPad * 2;
+  const whiteFrameSize = size * 0.72;
+  const whiteFramePad = (size - whiteFrameSize) / 2;
+
   return (
     <G>
-      <Defs>
-        <LinearGradient id={`${uid}-bg`} x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0%" stopColor={c.light} />
-          <Stop offset="100%" stopColor={c.main} />
-        </LinearGradient>
-      </Defs>
-      <Rect x={x} y={y} width={size} height={size} fill={c.main} rx={CS * 0.35} />
-      <Rect x={x + 1.5} y={y + 1.5} width={size - 3} height={size - 3}
-        fill={`url(#${uid}-bg)`} rx={CS * 0.3} />
-      <Rect x={x + 3} y={y + 3} width={size - 6} height={(size - 6) * 0.35}
-        fill="rgba(255,255,255,0.12)" rx={CS * 0.2} />
-      <Rect x={x + pad} y={y + pad} width={inner} height={inner}
-        fill="#FFFFFF" rx={CS * 0.45} />
-      <Rect x={x + pad} y={y + pad} width={inner} height={inner}
-        fill="none" stroke="rgba(0,0,0,0.06)" strokeWidth={1} rx={CS * 0.45} />
+      {/* Glossy Main Base with rounded corners */}
+      <Rect x={x + outerPad} y={y + outerPad} width={innerSize} height={innerSize} fill={c.main} rx={CS * 0.45} />
+      <Rect x={x + outerPad + 2} y={y + outerPad + 2} width={innerSize - 4} height={innerSize / 2.5}
+        fill="rgba(255,255,255,0.18)" rx={CS * 0.35} />
+
+      {/* The iconic White Inner Frame */}
+      <Rect
+        x={x + whiteFramePad}
+        y={y + whiteFramePad}
+        width={whiteFrameSize}
+        height={whiteFrameSize}
+        fill="#FFFFFF"
+        rx={CS * 0.55}
+        stroke="rgba(0,0,0,0.08)"
+        strokeWidth={1}
+      />
+
+      {/* Circle placeholders for tokens */}
       {HOME_POSITIONS[color].map((pos, i) => (
         <G key={i}>
-          <Circle cx={pos.x * CS} cy={pos.y * CS + 1.5} r={CS * 0.36} fill="rgba(0,0,0,0.08)" />
-          <Circle cx={pos.x * CS} cy={pos.y * CS} r={CS * 0.36} fill="#FFFFFF" />
-          <Circle cx={pos.x * CS} cy={pos.y * CS} r={CS * 0.36}
-            fill="none" stroke={c.main} strokeWidth={2.5} />
-          <Circle cx={pos.x * CS} cy={pos.y * CS} r={CS * 0.18} fill={c.main} opacity={0.2} />
+          <Circle cx={pos.x * CS} cy={pos.y * CS + 2} r={CS * 0.45} fill="rgba(0,0,0,0.12)" />
+          <Circle cx={pos.x * CS} cy={pos.y * CS} r={CS * 0.45} fill="#FFFFFF" />
+          <Circle cx={pos.x * CS} cy={pos.y * CS} r={CS * 0.38}
+            fill="none" stroke={c.main} strokeWidth={2.8} />
+          <Circle cx={pos.x * CS} cy={pos.y * CS} r={CS * 0.22} fill={c.main} opacity={0.15} />
         </G>
       ))}
     </G>
@@ -119,26 +126,48 @@ function PathCells() {
     [START_POSITIONS.yellow]: PLAYER_COLOR_VALUES.yellow.main,
     [START_POSITIONS.blue]: PLAYER_COLOR_VALUES.blue.main,
   };
+
+  const drawArrow = (x: number, y: number, color: string, dir: 'up' | 'down' | 'left' | 'right') => {
+    const cx = x + CS / 2, cy = y + CS / 2;
+    const r = CS * 0.22;
+    let pts = '';
+    if (dir === 'up') pts = `${cx},${cy - r} ${cx - r},${cy + r} ${cx + r},${cy + r}`;
+    if (dir === 'down') pts = `${cx},${cy + r} ${cx - r},${cy - r} ${cx + r},${cy - r}`;
+    if (dir === 'left') pts = `${cx - r},${cy} ${cx + r},${cy - r} ${cx + r},${cy + r}`;
+    if (dir === 'right') pts = `${cx + r},${cy} ${cx - r},${cy - r} ${cx - r},${cy + r}`;
+    return <Polygon points={pts} fill="#FFFFFF" opacity={0.7} />;
+  };
+
   return (
     <G>
       {MAIN_PATH.map((pos, i) => {
         const safe = SAFE_POSITIONS.includes(i);
         const startColor = startColors[i] ?? null;
         const ccx = pos.x * CS + CS / 2, ccy = pos.y * CS + CS / 2;
+
+        let arrowDir: 'up' | 'down' | 'left' | 'right' | null = null;
+        if (i === START_POSITIONS.red) arrowDir = 'up';
+        if (i === START_POSITIONS.green) arrowDir = 'right';
+        if (i === START_POSITIONS.yellow) arrowDir = 'down';
+        if (i === START_POSITIONS.blue) arrowDir = 'left';
+
         return (
           <G key={i}>
             <Rect x={pos.x * CS + 0.5} y={pos.y * CS + 0.5} width={CS - 1} height={CS - 1}
-              fill={startColor ?? '#FFFFFF'} rx={1} />
+              fill={startColor ?? '#FFFFFF'} rx={2} />
             <Rect x={pos.x * CS + 0.5} y={pos.y * CS + 0.5} width={CS - 1} height={CS - 1}
-              fill="none" stroke="#D0D0D0" strokeWidth={0.6} rx={1} />
+              fill="none" stroke="#D8D8D8" strokeWidth={0.8} rx={2} />
+
             {safe && !startColor && (
               <G>
-                <Polygon points={StarPoints(ccx, ccy, CS * 0.26)} fill="#C8C8C8" opacity={0.5} />
+                <Polygon points={StarPoints(ccx, ccy, CS * 0.32)} fill="#B8C4D9" opacity={0.65} />
               </G>
             )}
-            {startColor && (
+
+            {arrowDir && (
               <G>
-                <Polygon points={StarPoints(ccx, ccy, CS * 0.28)} fill="rgba(255,255,255,0.6)" />
+                <Polygon points={StarPoints(ccx, ccy, CS * 0.32)} fill="rgba(255,255,255,0.75)" />
+                {drawArrow(pos.x * CS, pos.y * CS, '#FFFFFF', arrowDir)}
               </G>
             )}
           </G>
@@ -176,60 +205,79 @@ function CenterPiece() {
 function PawnSvg({ color, size }: { color: PlayerColor; size: number }) {
   const c = PLAYER_COLOR_VALUES[color];
   const cx = size / 2, cy = size / 2;
-  const r = size * 0.46;
-  const headR = r * 0.42, headCY = cy - r * 0.6;
-  const topW = r * 0.24, botW = r * 0.78;
-  const neckTopY = cy - r * 0.2, neckBotY = cy + r * 0.0;
-  const bodyBotY = cy + r * 0.88;
-  const body = [
-    `M ${cx - botW} ${bodyBotY}`,
-    `Q ${cx - botW * 0.88} ${cy + r * 0.28} ${cx - topW} ${neckBotY}`,
-    `L ${cx - topW} ${neckTopY} L ${cx + topW} ${neckTopY} L ${cx + topW} ${neckBotY}`,
-    `Q ${cx + botW * 0.88} ${cy + r * 0.28} ${cx + botW} ${bodyBotY} Z`,
-  ].join(' ');
-  const uid = `pw-${color}`;
+  const r = size * 0.45;
+
+  const uid = `pawn3d-${color}-${size}`;
+
   return (
     <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
       <Defs>
-        <LinearGradient id={`${uid}-body`} x1="0.5" y1="0" x2="0.5" y2="1">
+        <LinearGradient id={`${uid}-grad`} x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0%" stopColor={c.light} />
           <Stop offset="50%" stopColor={c.main} />
           <Stop offset="100%" stopColor={c.dark} />
         </LinearGradient>
-        <RadialGradient id={`${uid}-head`} cx="40%" cy="30%" r="60%">
-          <Stop offset="0%" stopColor={c.light} />
-          <Stop offset="70%" stopColor={c.main} />
-          <Stop offset="100%" stopColor={c.dark} />
+        <RadialGradient id={`${uid}-shine`} cx="30%" cy="30%" r="40%">
+          <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.8" />
+          <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
         </RadialGradient>
+        <Filter id={`${uid}-shadow`} x="-20%" y="-20%" width="140%" height="140%">
+          <FeGaussianBlur in="SourceAlpha" stdDeviation="1.5" />
+          <FeOffset dx="0" dy="1.5" result="offsetblur" />
+          <FeComponentTransfer>
+            <FeFuncA type="linear" slope="0.4" />
+          </FeComponentTransfer>
+          <FeMerge>
+            <FeMergeNode />
+            <FeMergeNode in="SourceGraphic" />
+          </FeMerge>
+        </Filter>
       </Defs>
-      <Ellipse cx={cx} cy={bodyBotY + 2} rx={botW * 0.85} ry={r * 0.1} fill="rgba(0,0,0,0.25)" />
-      <Path d={body} fill="rgba(0,0,0,0.3)" transform="translate(1,2.5)" />
-      <Circle cx={cx + 1} cy={headCY + 2.5} r={headR} fill="rgba(0,0,0,0.3)" />
-      <Path d={body} fill={`url(#${uid}-body)`}
-        stroke={c.dark} strokeWidth={1} strokeLinejoin="round" />
-      <Circle cx={cx} cy={headCY} r={headR}
-        fill={`url(#${uid}-head)`} stroke={c.dark} strokeWidth={1} />
-      <Circle cx={cx - headR * 0.18} cy={headCY - headR * 0.22}
-        r={headR * 0.28} fill="rgba(255,255,255,0.7)" />
-      <Circle cx={cx - headR * 0.08} cy={headCY - headR * 0.15}
-        r={headR * 0.12} fill="rgba(255,255,255,0.95)" />
-      <Path d={`M ${cx - topW * 1.5} ${neckTopY + 2} Q ${cx - botW * 0.3} ${cy + r * 0.15} ${cx - botW * 0.5} ${bodyBotY - 4}`}
-        fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth={1.5} strokeLinecap="round" />
+
+      <G filter={Platform.OS === 'web' ? undefined : `url(#${uid}-shadow)`}>
+        {/* Base Plate */}
+        <Ellipse cx={cx} cy={cy + r * 0.65} rx={r * 0.75} ry={r * 0.25} fill={c.dark} />
+        <Ellipse cx={cx} cy={cy + r * 0.6} rx={r * 0.75} ry={r * 0.2} fill={c.main} />
+
+        {/* Body (Cone) */}
+        <Path
+          d={`M ${cx - r * 0.6} ${cy + r * 0.6} 
+              Q ${cx - r * 0.5} ${cy + r * 0.1} ${cx - r * 0.15} ${cy - r * 0.2}
+              L ${cx + r * 0.15} ${cy - r * 0.2}
+              Q ${cx + r * 0.5} ${cy + r * 0.1} ${cx + r * 0.6} ${cy + r * 0.6} Z`}
+          fill={`url(#${uid}-grad)`}
+        />
+
+        {/* Neck Ring */}
+        <Rect x={cx - r * 0.22} y={cy - r * 0.25} width={r * 0.44} height={r * 0.1} rx={r * 0.05} fill={c.light} />
+
+        {/* Head */}
+        <Circle cx={cx} cy={cy - r * 0.52} r={r * 0.38} fill={`url(#${uid}-grad)`} />
+
+        {/* Head Gloss */}
+        <Circle cx={cx - r * 0.12} cy={cy - r * 0.62} r={r * 0.15} fill={`url(#${uid}-shine)`} />
+
+        {/* Body Gloss */}
+        <Path
+          d={`M ${cx - r * 0.25} ${cy + r * 0.2} Q ${cx - r * 0.1} ${cy + r * 0.4} ${cx} ${cy + r * 0.5}`}
+          stroke="rgba(255,255,255,0.25)" strokeWidth={2.5} strokeLinecap="round" fill="none"
+        />
+      </G>
     </Svg>
   );
 }
 
-function PulseRing({ active, color }: { active: boolean; color: string }) {
-  const scale = useSharedValue(0.7);
+function PulseRing({ active, color, colorName }: { active: boolean; color: string; colorName: PlayerColor }) {
+  const scale = useSharedValue(0.85);
   const opacity = useSharedValue(0);
 
   useEffect(() => {
     if (active) {
-      opacity.value = withTiming(1, { duration: 200 });
+      opacity.value = withTiming(1, { duration: 300 });
       scale.value = withRepeat(
         withSequence(
-          withTiming(1.5, { duration: 550, easing: Easing.out(Easing.ease) }),
-          withTiming(0.7, { duration: 550, easing: Easing.in(Easing.ease) }),
+          withTiming(1.2, { duration: 600, easing: Easing.inOut(Easing.ease) }),
+          withTiming(0.85, { duration: 600, easing: Easing.inOut(Easing.ease) }),
         ), -1, false
       );
     } else {
@@ -245,7 +293,7 @@ function PulseRing({ active, color }: { active: boolean; color: string }) {
     opacity: opacity.value,
   }));
 
-  const R = TOKEN_SIZE * 0.7;
+  const R = TOKEN_SIZE * 0.9;
   return (
     <Animated.View
       style={[{
@@ -253,13 +301,14 @@ function PulseRing({ active, color }: { active: boolean; color: string }) {
         width: R * 2, height: R * 2,
         borderRadius: R,
         left: TOKEN_SIZE / 2 - R,
-        top: TOKEN_SIZE / 2 - R,
-        borderWidth: 2.5, borderColor: color,
+        top: TOKEN_SIZE / 2 - R + TOKEN_SIZE * 0.25, // Placed at feet
+        borderWidth: 3,
+        borderColor: color,
         shadowColor: color,
         shadowOffset: { width: 0, height: 0 },
-        shadowOpacity: 0.9,
-        shadowRadius: 10,
-        elevation: 8,
+        shadowOpacity: 1,
+        shadowRadius: 12,
+        backgroundColor: 'rgba(255,255,255,0.2)',
       }, animStyle]}
       pointerEvents="none"
     />
@@ -443,7 +492,7 @@ function AnimatedToken({
 
   return (
     <Animated.View style={animStyle}>
-      <PulseRing active={isMovable} color={c.light} />
+      <PulseRing active={isMovable} color={c.light} colorName={token.color} />
       <Pressable
         onPress={onPress}
         style={{ width: TOKEN_SIZE, height: TOKEN_SIZE }}
@@ -491,7 +540,7 @@ export default function Board({ players, movableTokenIds, onTokenPress }: BoardP
         const idx = sorted.findIndex(t => t.id === token.id);
         const off = [
           { x: -CS * 0.19, y: -CS * 0.19 }, { x: CS * 0.19, y: -CS * 0.19 },
-          { x: -CS * 0.19, y: CS * 0.19 },  { x: CS * 0.19, y: CS * 0.19 },
+          { x: -CS * 0.19, y: CS * 0.19 }, { x: CS * 0.19, y: CS * 0.19 },
         ];
         const o = off[idx] || { x: 0, y: 0 };
         result.set(token.id, { x: baseCX + o.x, y: baseCY + o.y });
@@ -516,10 +565,10 @@ export default function Board({ players, movableTokenIds, onTokenPress }: BoardP
           <Rect x={0} y={0} width={bw} height={bw} fill="#C0C0C0" rx={10} />
           <Rect x={1.5} y={1.5} width={bw - 3} height={bw - 3}
             fill="url(#boardSurface)" rx={9} />
-          <HomeBase color="green"  startX={0} startY={0} />
+          <HomeBase color="green" startX={0} startY={0} />
           <HomeBase color="yellow" startX={9} startY={0} />
-          <HomeBase color="red"    startX={0} startY={9} />
-          <HomeBase color="blue"   startX={9} startY={9} />
+          <HomeBase color="red" startX={0} startY={9} />
+          <HomeBase color="blue" startX={9} startY={9} />
           <PathCells />
           <HomeColumn color="red" />
           <HomeColumn color="green" />

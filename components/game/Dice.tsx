@@ -36,35 +36,39 @@ function DieFace({
   isSix?: boolean;
 }) {
   const dots = DOT_POSITIONS[value] ?? DOT_POSITIONS[1];
-  const uid = `df-${size}-${active ? 'a' : 'i'}-${isSix ? 's' : 'n'}`;
+  const uid = `df3d-${size}-${active ? 'a' : 'i'}`;
   return (
     <Svg width={size} height={size} viewBox="0 0 60 60">
       <Defs>
         <LinearGradient id={`${uid}-body`} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0%" stopColor={active ? '#FFFFFF' : '#1A1A2E'} />
-          <Stop offset="100%" stopColor={active ? '#E8E8E8' : '#0D0D1C'} />
+          <Stop offset="0%" stopColor="#FFFFFF" />
+          <Stop offset="100%" stopColor="#E0E0E0" />
         </LinearGradient>
         <LinearGradient id={`${uid}-shine`} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0%" stopColor="rgba(255,255,255,0.6)" />
+          <Stop offset="0%" stopColor="rgba(255,255,255,0.95)" />
           <Stop offset="100%" stopColor="rgba(255,255,255,0)" />
         </LinearGradient>
       </Defs>
-      <Rect x={3} y={5} width={56} height={56} rx={10} fill="rgba(0,0,0,0.2)" />
-      <Rect x={1} y={1} width={58} height={58} rx={10} fill={`url(#${uid}-body)`} />
-      {active && (
-        <Rect x={4} y={3} width={52} height={22} rx={8} fill={`url(#${uid}-shine)`} />
-      )}
-      <Rect x={1} y={1} width={58} height={58} rx={10} fill="none"
-        stroke={active ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.12)'}
-        strokeWidth={1} />
-      {isSix && (
-        <Rect x={2} y={2} width={56} height={56} rx={9} fill="none"
-          stroke="rgba(255,215,0,0.4)" strokeWidth={2} />
-      )}
+      {/* 3D Depth Shadow */}
+      <Rect x={2} y={5} width={56} height={56} rx={16} fill="rgba(0,0,0,0.22)" />
+
+      {/* Main Body */}
+      <Rect x={0} y={0} width={60} height={60} rx={16} fill={`url(#${uid}-body)`} stroke="rgba(0,0,0,0.1)" strokeWidth={0.5} />
+
+      {/* Top Gloss */}
+      <Rect x={8} y={4} width={44} height={20} rx={10} fill={`url(#${uid}-shine)`} />
+
+      {/* Dots */}
       {dots.map((d, i) => (
-        <Circle key={i} cx={d.cx} cy={d.cy} r={5.5}
-          fill={active ? '#1A1A1A' : '#FFFFFF'} />
+        <G key={i}>
+          <Circle cx={d.cx} cy={d.cy + 1} r={6} fill="rgba(255,255,255,0.4)" />
+          <Circle cx={d.cx} cy={d.cy} r={6} fill="#111" />
+        </G>
       ))}
+
+      {isSix && (
+        <Rect x={2} y={2} width={56} height={56} rx={14} fill="none" stroke={Colors.gold} strokeWidth={3} opacity={0.5} />
+      )}
     </Svg>
   );
 }
@@ -254,8 +258,8 @@ export default function Dice({ value, onRoll, disabled }: DiceProps) {
 
     scale.value = withSequence(
       withTiming(0.91, { duration: 65, easing: Easing.in(Easing.cubic) }),
-      withTiming(1.1,  { duration: 120, easing: Easing.out(Easing.back(2.5)) }),
-      withTiming(1.0,  { duration: 80 }),
+      withTiming(1.1, { duration: 120, easing: Easing.out(Easing.back(2.5)) }),
+      withTiming(1.0, { duration: 80 }),
     );
 
     rotY.value = withSequence(
@@ -264,21 +268,21 @@ export default function Dice({ value, onRoll, disabled }: DiceProps) {
       withTiming(520, { duration: 150, easing: Easing.linear }),
       withTiming(650, { duration: 170, easing: Easing.out(Easing.cubic) }),
       withTiming(720, { duration: 220, easing: Easing.out(Easing.cubic) }),
-      withTiming(0,   { duration: 0 }),
+      withTiming(0, { duration: 0 }),
     );
 
     rotX.value = withSequence(
-      withTiming(28,  { duration: 230, easing: Easing.out(Easing.ease) }),
+      withTiming(28, { duration: 230, easing: Easing.out(Easing.ease) }),
       withTiming(-14, { duration: 220, easing: Easing.inOut(Easing.ease) }),
-      withTiming(7,   { duration: 180, easing: Easing.inOut(Easing.ease) }),
-      withTiming(0,   { duration: 200, easing: Easing.out(Easing.ease) }),
+      withTiming(7, { duration: 180, easing: Easing.inOut(Easing.ease) }),
+      withTiming(0, { duration: 200, easing: Easing.out(Easing.ease) }),
     );
 
     translateY.value = withSequence(
       withTiming(-22, { duration: 200, easing: Easing.out(Easing.cubic) }),
       withTiming(-14, { duration: 200, easing: Easing.inOut(Easing.quad) }),
-      withTiming(-6,  { duration: 180, easing: Easing.in(Easing.cubic) }),
-      withTiming(0,   { duration: 160, easing: Easing.in(Easing.cubic) }),
+      withTiming(-6, { duration: 180, easing: Easing.in(Easing.cubic) }),
+      withTiming(0, { duration: 160, easing: Easing.in(Easing.cubic) }),
     );
 
     shadowSc.value = withSequence(
@@ -289,8 +293,8 @@ export default function Dice({ value, onRoll, disabled }: DiceProps) {
 
     shadowOp.value = withSequence(
       withTiming(0.25, { duration: 200 }),
-      withTiming(0.2,  { duration: 400 }),
-      withTiming(0.6,  { duration: 200 }),
+      withTiming(0.2, { duration: 400 }),
+      withTiming(0.6, { duration: 200 }),
     );
 
     glowOp.value = withSequence(

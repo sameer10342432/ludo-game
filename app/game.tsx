@@ -6,6 +6,7 @@ import {
   Pressable,
   Platform,
   Alert,
+  Image,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
@@ -361,30 +362,27 @@ function CornerCard({
   return (
     <Animated.View style={[
       styles.cornerCard,
-      isActive && styles.cornerCardActive,
       cardStyle,
     ]} testID={`player-corner-${playerIndex}`}>
-      <View style={[styles.cornerAvatar, { backgroundColor: c.main }]}>
-        <Text style={styles.cornerInitial}>{player.name.charAt(0).toUpperCase()}</Text>
-        {isActive && <View style={styles.activeDot} />}
-        {player.isAI && (
-          <View style={styles.aiTag}><Text style={styles.aiTagText}>AI</Text></View>
-        )}
+      <View style={styles.avatarWrap}>
+        <View style={[styles.cornerAvatar, { borderColor: '#D4AF37' }]}>
+          <Image
+            source={require('../assets/custom/avatar.png')}
+            style={styles.avatarImg}
+          />
+          {player.isAI && (
+            <View style={styles.aiTag}><Text style={styles.aiTagText}>AI</Text></View>
+          )}
+        </View>
+        <Text style={[styles.cornerName, isActive && styles.cornerNameActive]} numberOfLines={1}>
+          {player.name}
+        </Text>
       </View>
 
-      <Text style={[styles.cornerName, isActive && styles.cornerNameActive]} numberOfLines={1}>
-        {player.name}
-      </Text>
-
-      {isAIThinking ? (
-        <View style={styles.diceSlot}><ThinkingDots /></View>
-      ) : (
-        <CornerRollingDice
-          value={isActive ? diceValue : (diceValue ?? null)}
-          canRoll={canRoll}
-          isActive={isActive}
-          onRoll={onRoll}
-        />
+      {isActive && !isUserTurn && gamePhase !== 'finished' && (
+        <View style={styles.thinkingDotsWrap}>
+          <ThinkingDots />
+        </View>
       )}
 
       <View style={styles.tokenTrack}>
@@ -392,18 +390,11 @@ function CornerCard({
           <View key={i} style={[
             styles.trackDot,
             t.state === 'finished' ? styles.trackDotFinished
-            : t.state === 'active' ? [styles.trackDotActive, { backgroundColor: c.main }]
-            : styles.trackDotHome,
+              : t.state === 'active' ? [styles.trackDotActive, { backgroundColor: c.main }]
+                : styles.trackDotHome,
           ]} />
         ))}
       </View>
-
-      {player.finishedTokens > 0 && (
-        <View style={styles.crownRow}>
-          <Text style={styles.crownText}>👑</Text>
-          <Text style={styles.crownCount}>{player.finishedTokens}/4</Text>
-        </View>
-      )}
     </Animated.View>
   );
 }
@@ -516,20 +507,31 @@ export default function GameScreen() {
   })();
 
   return (
-    <LinearGradient colors={[Colors.bg1, Colors.bg2, Colors.bg3]} style={styles.container}>
+    <LinearGradient colors={['#2D1E5F', '#1B1448']} style={styles.container}>
+      {/* Pattern Overlay for background texture */}
+      <View style={styles.bgPatternedArea}>
+        {[...Array(60)].map((_, i) => (
+          <View key={i} style={styles.patternIcon}>
+            <Text style={styles.patternIconText}>🎲</Text>
+          </View>
+        ))}
+      </View>
+
       <View style={[styles.topBar, { paddingTop: insets.top + webTopInset + 4 }]}>
-        <Pressable onPress={handleExit} style={styles.exitBtn}>
-          <Text style={styles.exitText}>←</Text>
-        </Pressable>
-        <View style={styles.titleWrap}>
-          <Text style={styles.gameTitle}>LUDO ROYALE</Text>
-          {currentPlayer && (
-            <View style={[styles.turnPill, { backgroundColor: PLAYER_COLOR_VALUES[currentPlayer.color].main }]}>
-              <Text style={styles.turnPillText}>{currentPlayer.name}'s Turn</Text>
-            </View>
-          )}
+        <View style={styles.topActions}>
+          <Pressable onPress={() => { }} style={styles.circleBtn}>
+            <Text style={styles.circleBtnText}>☰</Text>
+          </Pressable>
+          <Pressable onPress={() => { }} style={styles.circleBtn}>
+            <Text style={styles.circleBtnText}>ℹ</Text>
+          </Pressable>
         </View>
-        <View style={styles.exitBtn} />
+        <View style={styles.titleWrap}>
+          {/* No title logic in the new mobile-like screen as per image */}
+        </View>
+        <Pressable onPress={handleExit} style={styles.exitBtn}>
+          <Text style={styles.exitText}>×</Text>
+        </Pressable>
       </View>
 
       {toast.message !== '' && (
@@ -560,15 +562,37 @@ export default function GameScreen() {
         />
       </View>
 
-      <View style={[styles.bottomRow, { paddingBottom: insets.bottom + webBottomInset + 6 }]}>
+      <View style={[styles.bottomRow, { paddingBottom: insets.bottom + webBottomInset + 20 }]}>
         {p(0) ? <CornerCard player={p(0)!} {...cardProps(0)} /> : <View style={styles.cornerSpacer} />}
-        <View style={styles.bottomCenter} />
-        {p(3) ? <CornerCard player={p(3)!} {...cardProps(3)} /> : <View style={styles.cornerSpacer} />}
+
+        <View style={styles.dicePlacementWrap}>
+          <View style={styles.mainDiceArea}>
+            {isUserTurn && gamePhase === 'rolling' ? (
+              <Animated.View style={styles.diceTapHint}>
+                <CornerRollingDice
+                  value={diceValue}
+                  canRoll={true}
+                  isActive={true}
+                  onRoll={handleRollDice}
+                />
+              </Animated.View>
+            ) : (
+              <CornerRollingDice
+                value={diceValue}
+                canRoll={false}
+                isActive={false}
+                onRoll={handleRollDice}
+              />
+            )}
+          </View>
+
+          {p(3) ? <CornerCard player={p(3)!} {...cardProps(3)} /> : <View style={styles.cornerSpacer} />}
+        </View>
       </View>
 
       {winner && (
         <Animated.View entering={ZoomIn.duration(400)} style={styles.overlay}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => {}} />
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => { }} />
           <Animated.View entering={FadeInUp.delay(200)} style={styles.winCard}>
             <LinearGradient colors={[Colors.bg2, Colors.bg1]} style={styles.winGrad}>
               <Text style={styles.winCrown}>👑</Text>
@@ -676,44 +700,38 @@ const styles = StyleSheet.create({
   resultNumSix: { color: Colors.gold, textShadowColor: 'rgba(255,215,0,0.9)', textShadowRadius: 16 },
 
   cornerCard: {
-    width: CARD_W, alignItems: 'center', gap: 4,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    borderRadius: 16, paddingVertical: 10, paddingHorizontal: 6,
-    borderWidth: 2, borderColor: 'rgba(255,255,255,0.2)',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3, shadowRadius: 10, elevation: 8,
+    width: CARD_W, alignItems: 'center', gap: 2,
+    paddingVertical: 4, paddingHorizontal: 4,
   },
-  cornerCardActive: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    borderColor: '#FFD700',
-    borderWidth: 2.5,
-    shadowColor: '#FFD700', shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.5, shadowRadius: 16, elevation: 12,
-  },
+  avatarWrap: { alignItems: 'center', gap: 4 },
   cornerAvatar: {
-    width: 40, height: 40, borderRadius: 10,
+    width: 60, height: 60, borderRadius: 10,
     alignItems: 'center', justifyContent: 'center', position: 'relative',
-    borderWidth: 2, borderColor: '#FFD700',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3, shadowRadius: 4, elevation: 4,
+    borderWidth: 3, borderColor: '#D4AF37', // Golden border
+    shadowColor: '#000', shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.5, shadowRadius: 6, elevation: 8,
+    backgroundColor: '#333',
+    overflow: 'hidden',
   },
-  cornerInitial: { fontSize: 18, fontFamily: 'Outfit_700Bold', color: '#FFF' },
-  activeDot: {
-    position: 'absolute', top: -3, right: -3,
-    width: 10, height: 10, borderRadius: 5,
-    backgroundColor: '#4ADE80', borderWidth: 2, borderColor: '#FFF',
+  avatarImg: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 7,
   },
   aiTag: {
-    position: 'absolute', bottom: -3, left: -3,
-    backgroundColor: 'rgba(0,0,0,0.7)', paddingHorizontal: 3, paddingVertical: 1, borderRadius: 4,
+    position: 'absolute', bottom: 1, right: 1,
+    backgroundColor: '#000', paddingHorizontal: 4, paddingVertical: 1, borderRadius: 4,
+    borderWidth: 0.5, borderColor: '#FFD700',
   },
-  aiTagText: { fontSize: 7, color: Colors.gold, fontFamily: 'Outfit_700Bold' },
+  aiTagText: { fontSize: 8, color: '#FFD700', fontFamily: 'Outfit_700Bold' },
   cornerName: {
-    fontSize: 10, fontFamily: 'Outfit_600SemiBold',
-    color: 'rgba(255,255,255,0.55)', textAlign: 'center', maxWidth: CARD_W - 8,
+    fontSize: 10, fontFamily: 'Outfit_700Bold',
+    color: '#FFF', textAlign: 'center',
+    textShadowColor: 'rgba(0,0,0,0.8)', textShadowOffset: { width: 1, height: 1 }, textShadowRadius: 2,
   },
-  cornerNameActive: { color: '#FFF' },
+  cornerNameActive: { color: Colors.gold },
 
+  thinkingDotsWrap: { marginTop: 4 },
   diceSlot: { alignItems: 'center', gap: 2, minHeight: 52, justifyContent: 'center' },
   diceContainer: { alignItems: 'center', justifyContent: 'center', width: 50, height: 50 },
   diceGlowRing: {
@@ -728,6 +746,46 @@ const styles = StyleSheet.create({
   },
   tapHint: { fontSize: 9, fontFamily: 'Outfit_700Bold', color: '#FFD700', letterSpacing: 1 },
   rollingHint: { fontSize: 12, fontFamily: 'Outfit_700Bold', color: 'rgba(255,255,255,0.5)', letterSpacing: 2 },
+
+  diceTapHint: {
+    padding: 2,
+    borderWidth: 2,
+    borderColor: Colors.gold,
+    borderRadius: 14,
+    shadowColor: Colors.gold,
+    shadowOpacity: 0.6,
+    shadowRadius: 10,
+  },
+
+  bgPatternedArea: {
+    ...StyleSheet.absoluteFillObject,
+    flexDirection: 'row', flexWrap: 'wrap',
+    opacity: 0.05,
+  },
+  patternIcon: { padding: 15 },
+  patternIconText: { fontSize: 24, color: '#FFF' },
+
+  topActions: { flexDirection: 'row', gap: 10 },
+  circleBtn: {
+    width: 42, height: 42, borderRadius: 21,
+    backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)',
+  },
+  circleBtnText: { color: '#FFF', fontSize: 20 },
+  mainDiceArea: {
+    width: 80, height: 80,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.3)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.4,
+    shadowRadius: 10,
+    elevation: 10,
+  },
 
   dotsRow: { flexDirection: 'row', gap: 5, height: 38, alignItems: 'center' },
   thinkDot: {
@@ -755,7 +813,10 @@ const styles = StyleSheet.create({
 
   bottomRow: {
     flexDirection: 'row', alignItems: 'flex-end',
-    justifyContent: 'space-between', paddingHorizontal: 6, paddingTop: 4,
+    justifyContent: 'space-between', paddingHorizontal: 12,
+  },
+  dicePlacementWrap: {
+    flexDirection: 'row', alignItems: 'flex-end', gap: 15,
   },
   bottomCenter: { flex: 1 },
 
