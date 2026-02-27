@@ -5,9 +5,9 @@ modules = ["nodejs-22"]
 channel = "stable-24_05"
 
 [deployment]
-deploymentTarget = "static"
+deploymentTarget = "autoscale"
 build = ["sh", "-c", "npx expo export -p web"]
-run = ["npm", "run", "server:prod"]
+run = ["npx", "tsx", "server/index.ts"]
 publicDir = "dist"
 
 [[ports]]
