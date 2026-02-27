@@ -2,7 +2,6 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const PORT = 5000;
 const DIST = path.join(__dirname, '..', 'dist');
 
 const MIME = {
@@ -21,7 +20,14 @@ const MIME = {
 };
 
 function serve(req, res) {
-  let urlPath = req.url.split('?')[0];
+  const urlPath = req.url.split('?')[0];
+
+  if (urlPath === '/status') {
+    res.writeHead(200, { 'Content-Type': 'text/plain' });
+    res.end('packager-status:running');
+    return;
+  }
+
   let filePath = path.join(DIST, urlPath === '/' ? 'index.html' : urlPath);
 
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
@@ -42,15 +48,25 @@ function serve(req, res) {
   }
 }
 
-const server = http.createServer(serve);
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Static server listening on http://0.0.0.0:${PORT}`);
+const server1 = http.createServer(serve);
+const server2 = http.createServer(serve);
+
+server1.listen(5000, '0.0.0.0', () => {
+  console.log('Server listening on port 5000');
+});
+
+server2.listen(8081, '0.0.0.0', () => {
+  console.log('Server listening on port 8081');
 });
 
 setInterval(() => {
-  console.log(`[heartbeat] ${new Date().toISOString()} - server alive on :${PORT}`);
+  console.log(`[heartbeat] ${new Date().toISOString()} - alive on :5000 & :8081`);
 }, 10000);
 
-server.on('error', (err) => {
-  console.error(`Server error: ${err.code}`);
+server1.on('error', (err) => {
+  console.error(`Port 5000 error: ${err.code}`);
+});
+
+server2.on('error', (err) => {
+  console.error(`Port 8081 error: ${err.code}`);
 });
