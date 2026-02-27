@@ -155,6 +155,7 @@ export interface TokenData {
   color: PlayerColor;
   index: number;
   state: 'home' | 'active' | 'finished';
+  pathPosition: number;
   stepsFromStart: number;
 }
 
@@ -178,12 +179,20 @@ export interface GameSettings {
   killBonus: boolean;
 }
 
-export function getStepsToHomeEntry(): number {
+export function getStepsToHomeEntry(_color?: PlayerColor): number {
   return 50;
 }
 
-export function getMaxSteps(): number {
+export function getMaxSteps(_color?: PlayerColor): number {
   return 56;
+}
+
+export function canTokenMove(token: TokenData, diceValue: number, _color: PlayerColor): boolean {
+  if (token.state === 'finished') return false;
+  if (token.state === 'home') return diceValue === 6;
+  const newSteps = token.stepsFromStart + diceValue;
+  const maxSteps = getMaxSteps();
+  return newSteps <= maxSteps;
 }
 
 export function getTokenBoardPosition(token: TokenData): Position {
